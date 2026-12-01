@@ -60,7 +60,7 @@ button{font:bold 15px Arial;border:0;border-radius:10px;padding:10px 14px;cursor
 button.big{font-size:18px;padding:14px 18px}
 button.red{background:#d11;color:#fff}button.g{background:#2a2;color:#fff}button.dim{background:#445;color:#fff}
 #hfoot{display:flex;gap:8px;align-items:center}
-input[type=text]{font:18px Arial;padding:12px;border-radius:10px;border:2px solid #f5c518;background:#0b1240;color:#fff;flex:1;min-width:0}
+input[type=text],input[type=password]{font:18px Arial;padding:12px;border-radius:10px;border:2px solid #f5c518;background:#0b1240;color:#fff;flex:1;min-width:0}
 details{background:#1a2260;border-radius:12px;padding:10px;font-size:14px}summary{cursor:pointer}
 #log{font:13px Arial;color:#bcd;max-height:140px;overflow:auto;margin-top:6px}
 dialog{width:min(900px,92vw);background:#10206b;color:#fff;border:4px solid #f5c518;border-radius:16px;font:14px Arial}
@@ -69,7 +69,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
 <body>
 <!-- BOARD -->
 <div id="boardUI" class="hide">
- <div id="snd">Click here once to turn on sound<br><small style="font-size:18px">(then drag this window to the big screen and press F)</small></div>
+ <div id="snd"><div>Click here once to turn on sound<div style="font-size:20px;margin-top:12px">(then drag this window to the big screen and press F)</div></div></div>
  <div id="top">
   <div class="team" id="t0"><div class="n" id="n0">Team 1</div><div class="s" id="s0">0</div></div>
   <div id="bank"><small>BANK</small><div class="s" id="bankv">0</div><small id="mult"></small></div>
@@ -107,6 +107,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
    <button class="dim" onclick="adj(1,-10)">T2 -10</button><button class="dim" onclick="adj(1,10)">T2 +10</button>
    <button class="dim" onclick="if(confirm('Reset scores?')){S.scores=[0,0];push()}">Reset scores</button>
   </div>
+  <div style="margin:8px 0;padding:8px;background:#10143a;border-radius:8px"><b>AI answer checking</b> (optional). Key stays in this browser only.<br><input type="password" id="aikey" placeholder="Paste Google AI Studio API key here" style="width:46%" autocomplete="off"> <input type="text" id="aimodel" style="width:30%"> <label><input type="checkbox" id="aion" checked> on</label> <button onclick="saveAI()">Save</button> <button class="dim" onclick="aiTest()">Test</button><div id="aistat" style="margin-top:4px;color:#ffe27a"></div></div>
   <label><input type="checkbox" id="auto" checked onchange="localStorage.setItem('ffauto',this.checked?'1':'0')"> Auto-strike when nothing matches</label>
   <div><input type="text" id="tn0" style="width:40%" onchange="setNames()"> <input type="text" id="tn1" style="width:40%" onchange="setNames()"></div>
   <div id="log"></div>
@@ -233,7 +234,7 @@ function setFirst(t){if(S.phase!=='faceoff'||S.turn>=0)return;S.first=t;S.turn=t
 function reveal(i,addBank=true){const a=S.ans[i];if(!a||a.open)return false;a.open=true;if(addBank)S.bank+=a.pts;ev('flip',{i});return true}
 function finishRound(winTeam,why){const v=S.bank*S.mult;S.scores[winTeam]+=v;S.winner=winTeam;S.phase='done';S.status=S.names[winTeam]+' wins '+v+' points'+(S.mult>1?' (x'+S.mult+')':'')+'! '+(why||'');S.bank=0;S.bankShown=v;ev('win',{text:S.names[winTeam]+' WINS '+v+'!',sub:(why||'')+(S.mult>1?'  (x'+S.mult+' round)':'')});push();
  setTimeout(()=>{let any=false;S.ans.forEach((a,i)=>{if(!a.open){a.open=true;any=true;ev('flip',{i,quiet:1})}});if(any)push()},1800)}
-function guess(alts,forcedIdx){
+function guess(alts,forcedIdx,fromAI){
  if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'){log('(ignored, no active guess phase)');return}
  if(S.phase==='faceoff'&&S.turn<0){S.heard=alts[0];log('Press Q or P first: who buzzed?');push();return}
  let idx=-1,sc=0;
@@ -241,9 +242,9 @@ function guess(alts,forcedIdx){
  S.heard=alts[0];
  if(idx>=0&&S.ans[idx].open&&forcedIdx==null){log('"'+alts[0]+'" already on the board');S.heard=alts[0]+' (already up)';push();return}
  // host override: clicking an answer right after an auto strike removes that strike
- if(idx>=0&&forcedIdx!=null&&lastAuto&&Date.now()-lastAuto.t<20000&&S.phase===lastAuto.phase){undoStrike(true)}
+ if(idx>=0&&forcedIdx!=null&&!fromAI&&lastAuto&&Date.now()-lastAuto.t<20000&&S.phase===lastAuto.phase){undoStrike(true)}
  const hit=idx>=0;
- log('"'+alts[0]+'" -> '+(hit?S.ans[idx].text+' ('+Math.round(sc*100)+'%)':'no match'));
+ log('"'+alts[0]+'" -> '+(hit?S.ans[idx].text+(fromAI?' (AI)':' ('+Math.round(sc*100)+'%)'):'no match'));
  if(S.phase==='faceoff'){
   const t=S.turn;
   if(hit){reveal(idx);S.fo.push({team:t,rank:idx})}else{S.fo.push({team:t,rank:99});ev('strike',{soft:1})}
@@ -311,11 +312,31 @@ function toggleMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecog
 function startRec(SR){rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
  rec.onresult=e=>{const r=e.results[e.results.length-1];const alts=[];for(let i=0;i<r.length;i++)alts.push(r[i].transcript);heardIn(alts)};
  rec.onerror=e=>log('Mic error: '+e.error);rec.onend=()=>{if(micOn)try{startRec(SR)}catch(x){}};rec.start()}
-function heardIn(alts){
- if(S.phase==='play'||S.phase==='steal'||S.phase==='faceoff'){
-  const m=matchAny(alts);
-  if(m.i<0||m.s<.78){ if(!$('auto').checked){S.heard=alts[0]+' (no match)';log('"'+alts[0]+'" no match (auto-strike off)');push();return} }
+/* ---------- AI matcher (optional, falls back to offline matching) ---------- */
+function aiCfg(){return{key:localStorage.getItem('ffkey')||'',model:localStorage.getItem('ffmodel')||'gemini-3.5-flash-lite',on:localStorage.getItem('ffai')!=='0'}}
+function saveAI(){localStorage.setItem('ffkey',$('aikey').value.trim());localStorage.setItem('ffmodel',$('aimodel').value.trim()||'gemini-3.5-flash-lite');localStorage.setItem('ffai',$('aion').checked?'1':'0');aiStatus('Saved. '+(aiCfg().key?'AI is ON for answers the offline matcher misses.':'No key, offline matching only.'))}
+function aiStatus(t){const e=$('aistat');if(e)e.textContent=t}
+async function aiAsk(prompt){const c=aiCfg();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),6000);
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':c.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
+  if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,120))}
+  const j=await r.json();const t=j.candidates&&j.candidates[0]&&j.candidates[0].content.parts.map(p=>p.text||'').join('');return JSON.parse(t)}
+ finally{clearTimeout(to)}}
+async function aiMatch(alts){const list=[];S.ans.forEach((a,i)=>{if(!a.open)list.push({n:i+1,answer:a.text,also:a.names.slice(1)})});if(!list.length)return -1;
+ const prompt='You are the judge on a Family Feud style game. Survey question: "'+S.q+'"\nUnrevealed answers on the board (JSON): '+JSON.stringify(list)+'\nA contestant said (speech transcript, may contain mishearings, alternatives separated by |): "'+alts.join(' | ')+'"\nDoes what they said mean the same thing as ONE of the board answers, or is a clear example, brand, item or type that belongs under that answer (for example Monopoly counts for games, Pepsi for soda, a jelly donut for sufganiyot), or a common synonym or close wording? Be fairly generous with real synonyms and examples, but do NOT accept answers that are only loosely related or a different thing. Reply only JSON: {"n": <board answer number or null>}';
+ const j=await aiAsk(prompt);const n=j&&j.n;if(n==null)return -1;const i=Number(n)-1;return (i>=0&&i<S.ans.length&&!S.ans[i].open)?i:-1}
+async function aiTest(){saveAI();aiStatus('Testing...');try{const j=await aiAsk('Reply only JSON: {"ok": true}');aiStatus('AI works: '+JSON.stringify(j))}catch(e){aiStatus('AI test failed: '+e.message)}}
+let aiBusy=false;
+async function heardIn(alts){
+ if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'||(S.phase==='faceoff'&&S.turn<0)){guess(alts);return}
+ const m=matchAny(alts);
+ if(m.i>=0&&m.s>=.78){guess(alts);return}
+ const c=aiCfg();
+ if(c.key&&c.on){
+  if(aiBusy){log('(AI busy, skipped "'+alts[0]+'")');return}
+  aiBusy=true;S.heard=alts[0]+' ...checking';push();
+  try{const i=await aiMatch(alts);aiBusy=false;if(i>=0){guess(alts,i,true);return}}catch(e){aiBusy=false;log('AI unavailable ('+String(e.message||e).slice(0,80)+'), used offline matching')}
  }
+ if(!$('auto').checked){S.heard=alts[0]+' (no match)';log('"'+alts[0]+'" no match (auto-strike off)');push();return}
  guess(alts)}
 /* ---------- boot ---------- */
 if(MODE==='board'){
@@ -330,7 +351,7 @@ if(MODE==='board'){
  $('ans').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&$('ans').value.trim()){heardIn([$('ans').value.trim()]);$('ans').value=''}});
  addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||$('ed').open)return;const k=e.key.toLowerCase();
   if(k==='q')setFirst(0);else if(k==='p')setFirst(1);else if(k==='n')nextQ();else if(k==='x')hostWrong();else if(k==='m')toggleMic();else if(k>='0'&&k<='9'){const i=k==='0'?9:+k-1;if(S.ans[i]&&!S.ans[i].open)guess([S.ans[i].text],i)}});
- loadQ();render();send({t:'state',s:S});
+ loadQ();render();send({t:'state',s:S});{const c=aiCfg();$('aikey').value=c.key;$('aimodel').value=c.model;$('aion').checked=c.on;aiStatus(c.key?'AI key saved.':'No key yet: offline matching only.')}
 }
 if(MODE==='board')var render=renderBoard;
 </script></body></html>
