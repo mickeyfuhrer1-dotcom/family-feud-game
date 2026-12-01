@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Family Feud</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial Black,Helvetica,Arial,sans-serif;color:#fff;min-height:100vh}
+body.board{background:radial-gradient(ellipse at 50% 35%,#3a7dff 0,#0c2fa8 40%,#040c3a 100%);overflow:hidden}
+body.board:before{content:'';position:fixed;inset:0;background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,215,90,.07) 0 6deg,transparent 6deg 12deg);pointer-events:none}
+#logo{text-align:center;font-size:40px;letter-spacing:6px;font-style:italic;background:linear-gradient(#fff6c2,#f5c518 45%,#a8760a 55%,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3d00) drop-shadow(0 0 14px rgba(255,200,40,.7));line-height:1;margin:2px 0}
+body.host{background:#10143a;font-family:Arial,Helvetica,sans-serif}
+.hide{display:none!important}
+/* ---------- board ---------- */
+#top{display:flex;justify-content:space-between;align-items:center;padding:10px 28px}
+.team{background:linear-gradient(#0a1c70,#040c3a);border:5px solid #e8b923;outline:3px solid #fff2a8;outline-offset:2px;box-shadow:0 0 22px rgba(245,197,24,.55);border-radius:14px;padding:8px 22px;text-align:center;min-width:230px;transition:.25s}
+.team.active{background:linear-gradient(#fff3a0,#f5c518 50%,#d89c00);color:#0b1240;box-shadow:0 0 50px #ffd84a,0 0 90px rgba(255,200,40,.6)}
+.team .n{font-size:22px}.team .s{font-size:58px;line-height:1}
+#bank{background:radial-gradient(#0f2a9a,#040c3a);border:7px solid #f5c518;outline:3px solid #fff2a8;outline-offset:3px;border-radius:50%;width:132px;height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 35px #ffd84a}
+#bank .s{font-size:52px;color:#f5c518}#bank small{font-size:13px}
+#qwrap{text-align:center;padding:4px 40px}
+#q{font-size:28px;background:linear-gradient(#0a1c70,#040c3a);border:5px solid #e8b923;outline:3px solid #fff2a8;outline-offset:2px;box-shadow:0 0 28px rgba(245,197,24,.6);border-radius:16px;padding:10px 26px;display:inline-block;max-width:1150px;min-height:60px}
+#status{text-align:center;font-size:22px;color:#ffe27a;height:28px;margin-top:6px;text-shadow:0 0 10px #000}
+#strikeDots{text-align:center;font-size:30px;color:#e11;height:34px;-webkit-text-stroke:2px #fff}
+#grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,1fr);gap:8px 14px;max-width:1150px;margin:26px auto 8px;padding:22px 26px;background:radial-gradient(#0b1a66,#02072a);border:14px solid transparent;border-image:none;border-radius:28px;background-clip:padding-box;position:relative;box-shadow:0 0 0 14px #c9a227,0 0 0 17px #fff2a8,0 0 0 20px #8a6200,0 0 70px 20px rgba(255,200,40,.55),inset 0 0 60px #000}
+#grid:before{content:'';position:absolute;inset:-12px;border-radius:30px;border:6px dotted #fff7c0;filter:drop-shadow(0 0 6px #ffd84a);pointer-events:none}
+.slot{height:54px;perspective:800px;position:relative}
+.slot .in{position:absolute;inset:0;transition:transform .6s;transform-style:preserve-3d}
+.slot.open .in{transform:rotateX(180deg)}
+.slot.pop{animation:pop .9s}
+@keyframes pop{0%{transform:scale(1);z-index:3}35%{transform:scale(1.18);filter:brightness(1.5)}100%{transform:scale(1)}}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border:3px solid #cfe0ff}
+.front{background:linear-gradient(#4a88ff,#0a2a8f 52%,#0d36b5);justify-content:center;border-color:#ffe27a;box-shadow:inset 0 0 14px #000a,0 0 10px rgba(255,215,90,.4)}
+.front b{background:radial-gradient(#10206b,#050c33);border-radius:50%;width:42px;height:42px;border:3px solid #f5c518;display:flex;align-items:center;justify-content:center;font-size:26px;color:#f5c518}
+.back{background:linear-gradient(#6aaaff,#1c4fd0 50%,#0f3aa5);border-color:#ffe27a;color:#fff;text-shadow:0 2px 0 #0008;transform:rotateX(180deg);font-size:27px;letter-spacing:1px;text-transform:uppercase}
+.back .p{background:linear-gradient(#fff3a0,#f5c518 55%,#c88d00);border:2px solid #fff6c2;color:#0b1240;border-radius:6px;padding:2px 14px;font-size:32px;min-width:64px;text-align:center}
+.slot.empty{opacity:.15}
+#strikes{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:5;background:rgba(0,0,0,.35)}
+#strikes span{color:#e11;font-size:min(34vw,420px);line-height:1;-webkit-text-stroke:10px #fff;letter-spacing:20px}
+#banner{position:fixed;top:32%;left:0;right:0;text-align:center;display:none;z-index:6;padding:30px 20px;background:linear-gradient(rgba(5,15,70,.94),rgba(10,30,130,.94));border-top:10px solid #f5c518;border-bottom:10px solid #f5c518;box-shadow:0 0 80px 20px rgba(255,200,40,.7)}
+#banner.show{display:block;animation:bn .6s}
+@keyframes bn{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+#banner b{display:block;font-size:100px;line-height:1.05;font-style:italic;background:linear-gradient(#fff6c2,#f5c518 50%,#b9830a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #4a3200)}
+#banner i{display:block;font-size:38px;font-style:normal;color:#fff;margin-top:8px}
+#heardb{position:fixed;bottom:8px;left:0;right:0;text-align:center;font:20px Arial;color:#cfe}
+#snd{position:fixed;inset:0;background:#000d;z-index:9;display:flex;align-items:center;justify-content:center;font-size:40px;cursor:pointer;text-align:center}
+/* ---------- host ---------- */
+#h{max-width:1100px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:100vh}
+#hbar{display:flex;gap:10px;align-items:stretch}
+.sc{background:#1a2260;border-radius:12px;padding:8px 18px;min-width:170px;text-align:center;font-size:15px;border:3px solid transparent}
+.sc b{display:block;font-size:44px;line-height:1.1}
+.sc.act{border-color:#f5c518;background:#3a3f10}
+#hmid{flex:1;background:#1a2260;border-radius:12px;padding:10px 16px}
+#hq{font-size:26px;font-weight:bold}
+#hstat{font-size:18px;color:#ffe27a;margin-top:4px}
+#ctl button{font-size:20px;padding:14px 20px}
+#sheet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sheet button{display:flex;justify-content:space-between;align-items:center;font-size:24px;padding:16px 18px;text-align:left;margin:0}
+#sheet button.done{background:#2a2;color:#fff;opacity:.55}
+#sheet small{font-weight:normal;font-size:12px;opacity:.7;display:block}
+button{font:bold 15px Arial;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#f5c518;color:#0b1240;margin:2px}
+button.big{font-size:18px;padding:14px 18px}
+button.red{background:#d11;color:#fff}button.g{background:#2a2;color:#fff}button.dim{background:#445;color:#fff}
+#hfoot{display:flex;gap:8px;align-items:center}
+input[type=text]{font:18px Arial;padding:12px;border-radius:10px;border:2px solid #f5c518;background:#0b1240;color:#fff;flex:1;min-width:0}
+details{background:#1a2260;border-radius:12px;padding:10px;font-size:14px}summary{cursor:pointer}
+#log{font:13px Arial;color:#bcd;max-height:140px;overflow:auto;margin-top:6px}
+dialog{width:min(900px,92vw);background:#10206b;color:#fff;border:4px solid #f5c518;border-radius:16px;font:14px Arial}
+textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid #556;border-radius:8px;padding:10px;font:14px monospace}
+</style></head>
+<body>
+<!-- BOARD -->
+<div id="boardUI" class="hide">
+ <div id="snd">Click here once to turn on sound<br><small style="font-size:18px">(then drag this window to the big screen and press F)</small></div>
+ <div id="top">
+  <div class="team" id="t0"><div class="n" id="n0">Team 1</div><div class="s" id="s0">0</div></div>
+  <div id="bank"><small>BANK</small><div class="s" id="bankv">0</div><small id="mult"></small></div>
+  <div class="team" id="t1"><div class="n" id="n1">Team 2</div><div class="s" id="s1">0</div></div>
+ </div>
+ <div id="logo">FAMILY FEUD</div>
+ <div id="qwrap"><div id="q">Waiting for host...</div></div>
+ <div id="status"></div><div id="strikeDots"></div>
+ <div id="grid"></div>
+ <div id="heardb"></div>
+ <div id="banner"></div><div id="strikes"><span id="xs"></span></div>
+</div>
+<!-- HOST -->
+<div id="hostUI" class="hide"><div id="h">
+ <div id="hbar"><div class="sc" id="hs0"></div>
+  <div id="hmid"><div id="hq">No question loaded</div><div id="hstat"></div></div>
+  <div class="sc" id="hs1"></div></div>
+ <div id="ctl"></div>
+ <div id="sheet"></div>
+ <div id="hfoot">
+  <input type="text" id="ans" placeholder="Or type what they said, press Enter" autocomplete="off">
+  <button class="red big" onclick="hostWrong()">&#10006; WRONG</button>
+  <button class="dim big" id="micbtn" onclick="toggleMic()">Mic OFF</button>
+  <button class="g big" onclick="nextQ()">Next question &raquo;</button>
+ </div>
+ <details id="more"><summary>More (board window, undo, scores, questions)</summary>
+  <div style="margin:8px 0">
+   <button onclick="openBoard()">Open board window</button>
+   <button class="dim" onclick="undoStrike()">Undo last strike</button>
+   <button class="dim" onclick="startQ()">Restart this question</button>
+   <button class="dim" onclick="revealRest()">Reveal remaining</button>
+   <button class="dim" onclick="document.getElementById('ed').showModal()">Edit questions</button>
+   <button class="dim" onclick="award(0)">Bank to team 1</button><button class="dim" onclick="award(1)">Bank to team 2</button>
+   <button class="dim" onclick="adj(0,-10)">T1 -10</button><button class="dim" onclick="adj(0,10)">T1 +10</button>
+   <button class="dim" onclick="adj(1,-10)">T2 -10</button><button class="dim" onclick="adj(1,10)">T2 +10</button>
+   <button class="dim" onclick="if(confirm('Reset scores?')){S.scores=[0,0];push()}">Reset scores</button>
+  </div>
+  <label><input type="checkbox" id="auto" checked onchange="localStorage.setItem('ffauto',this.checked?'1':'0')"> Auto-strike when nothing matches</label>
+  <div><input type="text" id="tn0" style="width:40%" onchange="setNames()"> <input type="text" id="tn1" style="width:40%" onchange="setNames()"></div>
+  <div id="log"></div>
+ </details>
+</div>
+<dialog id="ed"><h3>Questions (one per line)</h3>
+<p style="font:13px Arial">Format: <b>Question | answer:points ; answer:points ; ...</b> Up to 10 answers. Aliases with slashes, e.g. <b>snacks/chips/nosh:30</b>. Start a line with <b>x2</b> or <b>x3</b> for multiplier rounds. The built-in synonym list also catches common meanings (snack = chips = nosh), so aliases are for unusual wording.</p>
+<textarea id="ta"></textarea><br><br>
+<button onclick="saveQ()">Save and restart</button> <button class="dim" onclick="resetQ()">Reset to sample questions</button> <button class="dim" onclick="document.getElementById('ed').close()">Close</button>
+</dialog></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MODE=location.hash.indexOf('board')>=0?'board':'host';
+document.body.className=MODE;$(MODE==='board'?'boardUI':'hostUI').classList.remove('hide');
+document.title=MODE==='board'?'Family Feud - BOARD':'Family Feud - HOST';
+/* ---------- sync ---------- */
+const bc=('BroadcastChannel' in window)?new BroadcastChannel('ff-sync'):null;
+const seen=new Set();let onMsg=()=>{};
+function send(m){m.id=Math.random().toString(36).slice(2);seen.add(m.id);if(bc)bc.postMessage(m);try{localStorage.setItem('ff-msg',JSON.stringify(m))}catch(e){}}
+function recv(m){if(!m||seen.has(m.id))return;seen.add(m.id);onMsg(m)}
+if(bc)bc.onmessage=e=>recv(e.data);
+addEventListener('storage',e=>{if(e.key==='ff-msg'&&e.newValue)try{recv(JSON.parse(e.newValue))}catch(x){}});
+/* ---------- audio ---------- */
+let ac;function A(){return ac||(ac=new (window.AudioContext||window.webkitAudioContext)())}
+function tone(f,d,type='sine',t0=0,v=.25){try{const a=A(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d)}catch(e){}}
+const SND={ding:()=>{tone(880,.25,'triangle');tone(1320,.5,'triangle',.12)},
+ strike:()=>{tone(110,.9,'sawtooth',0,.4);tone(95,.9,'square',0,.2)},
+ buzz:()=>{tone(440,.15,'square');tone(660,.35,'square',.12)},
+ win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',i*.12)),
+ top:()=>{tone(1047,.2,'triangle');tone(1568,.7,'triangle',.1)}};
+/* ---------- state (host owns it) ---------- */
+let S={qid:0,q:'',ans:[],mult:1,scores:[0,0],bank:0,strikes:0,phase:'idle',ctrl:-1,turn:-1,first:-1,fo:[],names:['Team 1','Team 2'],status:'',heard:'',winner:-1,suggest:-1};
+const SAMPLE=`Name something you do or play on Hanukkah | dreidel/spinning top/sevivon:34 ; light the menorah/menorah/candles/lights:22 ; gelt/chocolate coins/chocolate:16 ; eat latkes/latkes/eat:12 ; open presents/gifts:10 ; sing/songs:6
+Name a food you eat on Hanukkah | latkes/potato pancakes/levivot:38 ; sufganiyot/donuts/jelly donuts/doughnuts:30 ; gelt/chocolate:10 ; applesauce:7 ; brisket/meat:6 ; cheese/cheese blintzes:5 ; fried food/oil:4
+x2 Name something people put on latkes | applesauce:45 ; sour cream:30 ; ketchup:10 ; sugar/cinnamon:7 ; salt:5 ; cheese:3
+Name something you would find on a Hanukkah table | menorah/chanukiah/candles:30 ; dreidels:22 ; gelt:16 ; latkes:14 ; sufganiyot/donuts:10 ; oil/olive oil:5 ; presents/gifts:3
+Name a Hanukkah song | Maoz Tzur/rock of ages:34 ; Dreidel Dreidel Dreidel/I made it out of clay/dreidel song:30 ; Hanerot Halalu:12 ; Sevivon Sov Sov Sov/sevivon:10 ; Al Hanissim:8 ; Hanukkah song/eight days:6
+x2 Name a Hanukkah gift a kid wants | money/gelt/cash:30 ; toys/lego/legos:22 ; video games/game/xbox/playstation:18 ; book/books:10 ; clothes/sneakers:10 ; candy:10
+Name something a family brings to a Shabbos meal | challah/bread:30 ; wine/grape juice/kiddush wine:24 ; dessert/cake/cookies:18 ; flowers:12 ; cholent/chulent:8 ; kugel:8
+Name a Jewish holiday other than Hanukkah | Pesach/Passover:30 ; Purim:24 ; Rosh Hashanah/new year:16 ; Yom Kippur:12 ; Sukkos/Sukkot:10 ; Shavuos/Shavuot:8
+Name something kids ask for at bedtime | water/glass of water/drink:35 ; story/book:22 ; hug/kiss:15 ; night light/light:12 ; snack/food:10 ; bathroom/potty:6
+Name something that always gets lost in a house with lots of kids | shoes/sneakers:30 ; socks:25 ; remote/tv remote:18 ; kippah/yarmulke/hat:12 ; phone/charger:10 ; homework/backpack:5
+x2 Name something you do on Shabbos afternoon | nap/sleep/rest/schluf:38 ; read/book:20 ; walk/go for a walk:14 ; play games/game/monopoly/board games:12 ; visit/guests/friends:10 ; learn/study/gemara:6
+x3 Name a Jewish food people love | cholent/chulent:25 ; kugel:20 ; matzah ball soup/soup/chicken soup:18 ; gefilte fish/fish:14 ; challah/bread:12 ; brisket:11
+Name something kids fight about on a car ride | radio/music:30 ; bathroom/pee:24 ; seat/window seat:20 ; are we there yet/how long:14 ; snacks:8 ; ipad/screen time:4`;
+let Q=[],qi=-1;
+function parse(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{let m=1;const mm=l.match(/^x([23])\s+/i);if(mm){m=+mm[1];l=l.slice(mm[0].length)}
+ const [q,a]=l.split('|');if(!a)return null;const ans=a.split(';').map(s=>s.trim()).filter(Boolean).slice(0,10).map(s=>{const i=s.lastIndexOf(':');const names=(i<0?s:s.slice(0,i)).split('/').map(x=>x.trim()).filter(Boolean);return{names,text:names[0],pts:i<0?10:parseInt(s.slice(i+1))||0,open:false}});
+ return{q:q.trim(),ans,m}}).filter(Boolean)}
+/* ---------- meaning matcher ---------- */
+const GROUPS=`snack,snacks,nosh,noshes,munchies,chips,crisps,pretzels,pretzel,popcorn,crackers,nachos,finger food,appetizer,appetizers,treats,candy|drink,drinks,beverage,beverages,soda,pop,coke,cola,juice,seltzer,water,lemonade,refreshments,wine,liquor,beer|dessert,desserts,cake,cakes,cookie,cookies,pastry,pie,sweets,ice cream,brownies,cupcakes|music,tunes,songs,song,speaker,speakers,dj,playlist,band|game,games,toys,cards,board game,activities|ice,ice cubes,cooler|traffic,rush hour,congestion,gridlock,jam|overslept,oversleep,slept in,alarm,alarm clock,slept late,woke up late,sleeping in|car trouble,car,flat tire,breakdown,broke down,engine,vehicle,flat|sick,ill,illness,unwell,flu,cold,not feeling well|weather,snow,storm,rain,ice storm,blizzard|brush teeth,brushing teeth,toothbrush,toothpaste,floss,dental,teeth|shower,bath,wash,washing up,shower and bath,bathe|read,reading,book,books,story,stories|phone,scroll,scrolling,cell phone,cellphone,social media,instagram,tiktok,texting,screen|pray,prayer,prayers,shema,daven,bedtime prayer,say shema|set alarm,alarm,set the alarm,alarm clock|pizza,pizza pie,slice|fries,french fries,chips,potato,potatoes,wedges|sandwich,sandwiches,sub,hoagie,burger,burgers,hamburger,hot dog,wrap|chicken,wings,nuggets,drumstick,drumsticks,fried chicken|fruit,fruits,apple,apples,grapes,berries,banana,orange|silverware,cutlery,forks,fork,spoons,spoon,utensils,flatware|knife,knives,blade|foil,tin foil,aluminum foil,wrap,plastic wrap,saran wrap|menus,menu,takeout,take out,takeout menus,delivery|batteries,battery,aa,aaa|rubber band,rubber bands,elastic,elastics|times square,time square,broadway|statue of liberty,lady liberty,liberty,statue|central park,park|empire state building,empire state,empire,skyscraper|brooklyn bridge,bridge|money,cash,dollars,bucks,coins,change|house,home,apartment,residence,place|car,auto,automobile,vehicle,ride|dog,puppy,pup,canine|cat,kitten,kitty,feline|kid,kids,child,children,son,daughter|mom,mother,mommy,ima|dad,father,daddy,abba,tatty|job,work,career,office,occupation|school,class,yeshiva,college,university|sleep,nap,rest,bed,snooze|tv,television,tele,telly,screen|food,meal,meals,eat,eating,dinner,lunch,breakfast|doctor,dr,physician,md|gift,present,gifts,presents|vacation,holiday,trip,getaway,travel|beach,shore,ocean,seaside|pool,swimming pool,swim,swimming|shoes,shoe,sneakers,sneaker,boots,sandals|shirt,tee,t-shirt,top,blouse|hat,cap,kippah,yarmulke,beanie|coffee,java,joe,espresso|tea,iced tea|bread,challah,roll,rolls,bagel,bagels,toast|cheese,cheddar,mozzarella|candy,chocolate,sweets,gum|pet,pets,animal,animals|sports,sport,basketball,football,baseball|phone call,call,calling,ring|party,celebration,bash,gathering,simcha|tired,exhausted,sleepy,fatigue|donut,donuts,doughnut,doughnuts,sufganiyot,sufganiya,sufganiyah,jelly donut,jelly donuts,fried dough|latke,latkes,potato pancakes,potato pancake,potato latkes,levivot|dreidel,dreidels,dreidle,sevivon,sivivon,spinning top,top,spinning tops|menorah,menorahs,chanukiah,hanukkiah,chanukia,candelabra,candles,candle,hanukkah candles,chanukah candles,lighting candles,light candles,light the menorah,lighting the menorah,lights|gelt,chanukah gelt,hanukkah gelt,chocolate coins,chocolate gelt,coins|oil,olive oil,cooking oil,fried|applesauce,apple sauce|sour cream,sourcream|maoz tzur,rock of ages,maoz tsur|hanerot halalu,haneros halalu|chanukah,hanukkah,hannukah,chanuka,hanuka|challah,chala,challa,challos,bread,rolls|cholent,chulent,cholent,tcholent,stew|kugel,potato kugel,noodle kugel,lokshen kugel|matzah ball soup,matzo ball soup,matzah balls,matzo balls,chicken soup,soup|gefilte fish,gefilte,fish|pesach,passover,pesah|purim,megillah,hamantaschen|rosh hashana,rosh hashanah,new year,jewish new year|yom kippur,day of atonement,kippur|sukkos,sukkot,sukka,sukkah,succos|shavuos,shavuot,shavuous|kippah,kippa,yarmulke,yarmulka,skullcap,hat|shabbos,shabbat,sabbath,shabbes|grape juice,kiddush wine,wine,kiddush|nap,napping,sleeping,sleep,rest,schluf,shluf,shlof|gemara,talmud,learn,learning,study,studying,torah,chumash,sefer,seforim|bathroom,potty,toilet,restroom,pee,peeing`.split('|').map(g=>g.split(',').map(x=>x.trim()));
+const GMAP={};GROUPS.forEach((g,i)=>g.forEach(w=>{const k=norm(w);(GMAP[k]=GMAP[k]||[]).push(i)}));
+function norm(s){return s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\b(a|an|the|some|of|my|your|i|we|they|it|is|are|to|and|for|with|bring|brought|eat|do|go|say|get|its|their|um|uh)\b/g,' ').replace(/\s+/g,' ').trim()}
+function stem(w){return w.length>3?w.replace(/(ing|es|s)$/,''):w}
+function ids(p){const n=norm(p),w=n.split(' ').filter(Boolean),out=new Set(),add=k=>{(GMAP[k]||[]).forEach(i=>out.add(i))};
+ add(n);w.forEach(x=>{add(x);add(stem(x))});for(let i=0;i<w.length-1;i++)add(w[i]+' '+w[i+1]);return out}
+
+const CATS={
+"game,games,board game,board games":"monopoly,uno,chess,checkers,scrabble,charades,twister,jenga,clue,risk,sorry,battleship,candyland,connect four,connect 4,trouble,yahtzee,dominoes,backgammon,mancala,pictionary,taboo,scattergories,apples to apples,catan,settlers,poker,cards,card games,bingo,trivia,rummikub,rummy,go fish,war,old maid,blackjack,hangman,tic tac toe,video games,xbox,playstation,ps5,switch,nintendo,fortnite,minecraft,madden,mario,puzzle,puzzles,crossword,sudoku,hide and seek,tag,musical chairs,pin the tail,simon says,ping pong,pong,beer pong,foosball,air hockey,darts,billiards,pool table,cornhole,bowling,mahjong,mah jong,magic the gathering",
+"snack,snacks,food,finger food":"chips,doritos,lays,pringles,cheetos,pretzels,popcorn,crackers,nachos,cookies,candy,chocolate,gummy bears,m&ms,oreos,veggies,vegetable tray,dip,guacamole,hummus,salsa,fruit platter,cheese,nuts,trail mix,bamba,bissli,pizza,wings,sliders,mini hot dogs,sushi,fries",
+"drink,drinks,beverage,beverages":"soda,coke,pepsi,sprite,fanta,seltzer,juice,orange juice,water,lemonade,iced tea,tea,coffee,wine,beer,vodka,whiskey,liquor,milk,shake,smoothie,punch,gatorade,red bull,kiddush wine,grape juice,cider,mocktail,cocktail",
+"dessert,desserts,sweets":"cake,cupcakes,cookies,brownies,pie,ice cream,pastry,donuts,doughnuts,rugelach,babka,fudge,pudding,cheesecake,sundae,candy,cannoli,macarons,jello,mousse,chocolate",
+"music,entertainment":"speaker,dj,playlist,band,radio,songs,karaoke,instruments,guitar,piano,drums,jbl,boombox,bluetooth speaker,headphones,singer,dancing",
+"animal,animals,pet,pets":"dog,cat,bird,fish,hamster,rabbit,bunny,turtle,lizard,snake,horse,cow,pig,sheep,goat,lion,tiger,bear,monkey,elephant,giraffe,zebra,parrot,guinea pig,puppy,kitten,chicken,duck,frog",
+"sport,sports":"basketball,football,baseball,soccer,hockey,tennis,golf,volleyball,swimming,running,boxing,wrestling,gymnastics,skiing,lacrosse,rugby,cricket,knicks,yankees,jets,nba,nfl,mlb",
+"fruit,fruits":"apple,banana,orange,grapes,strawberry,strawberries,blueberries,watermelon,melon,pineapple,mango,peach,pear,cherries,lemon,kiwi,pomegranate,plum,berries",
+"vegetable,vegetables,veggies":"carrot,carrots,broccoli,lettuce,tomato,cucumber,onion,potato,corn,pepper,spinach,celery,cauliflower,peas,beans,zucchini,cabbage",
+"car,cars,vehicle,vehicles,transportation":"honda,toyota,tesla,ford,bmw,mercedes,audi,chevy,jeep,minivan,van,suv,truck,bus,train,subway,taxi,uber,lyft,bike,bicycle,scooter,plane,airplane,motorcycle",
+"phone,phones,device,devices,electronics,gadget,gadgets":"iphone,android,samsung,galaxy,pixel,ipad,tablet,laptop,macbook,computer,tv,television,airpods,smartwatch,apple watch,kindle,camera,drone,console",
+"social media,apps,app":"instagram,tiktok,facebook,snapchat,whatsapp,twitter,x,youtube,pinterest,reddit,linkedin,netflix,spotify,tinder,discord,telegram,beeper",
+"clothes,clothing,outfit,apparel":"shirt,pants,jeans,shorts,dress,skirt,jacket,coat,sweater,hoodie,socks,shoes,sneakers,boots,hat,scarf,gloves,tie,suit,belt,underwear,pajamas,kippah,yarmulke,tzitzit",
+"school,class,subject,subjects":"math,science,history,english,gym,art,music,lunch,recess,homework,test,exam,teacher,principal,yeshiva,college,university,gemara,chumash,talmud",
+"job,jobs,occupation,profession":"doctor,nurse,lawyer,teacher,rabbi,cop,police,firefighter,chef,plumber,electrician,accountant,engineer,programmer,pilot,driver,cashier,salesman,banker,dentist,farmer,soldier,artist,writer",
+"kitchen,kitchen item,kitchen items,appliance,appliances":"fridge,refrigerator,oven,stove,microwave,toaster,blender,mixer,dishwasher,pot,pan,kettle,knife,spoon,fork,plate,bowl,cup,mug,spatula,whisk,peeler,can opener,ladle,cutting board,sink,freezer,crock pot,air fryer",
+"furniture,home item,household item":"couch,sofa,chair,table,bed,desk,dresser,bookshelf,shelf,lamp,rug,carpet,mirror,curtains,tv stand,ottoman,stool,bench,nightstand,closet",
+"holiday,holidays,jewish holiday":"pesach,passover,sukkos,sukkot,purim,chanukah,hanukkah,rosh hashana,yom kippur,shavuos,shavuot,simchas torah,tu bishvat,lag baomer,thanksgiving,christmas,july 4th,new year,halloween,easter,valentines day",
+"place,location,city,destination":"new york,nyc,brooklyn,manhattan,monsey,lakewood,jackson,israel,jerusalem,miami,florida,orlando,disney world,las vegas,los angeles,california,chicago,paris,london,beach,park,mall,mountains,lake,zoo,museum,restaurant,airport,hotel",
+"store,shop,stores":"walmart,target,costco,amazon,best buy,home depot,ikea,walgreens,cvs,trader joes,aldi,shoprite,pomegranate,kosher store,mall,macys,gap,nike,old navy,apple store",
+"restaurant,fast food,eatery":"mcdonalds,burger king,wendys,kfc,chipotle,subway,pizza hut,dominos,starbucks,dunkin,taco bell,chick fil a,five guys,shake shack,panera,popeyes,applebees,sbarro,nathans",
+"toy,toys":"lego,legos,doll,barbie,action figure,teddy bear,blocks,puzzle,slime,fidget spinner,hot wheels,nerf,play doh,yo yo,kite,ball,bike,scooter,train set,rc car,stuffed animal,trampoline",
+"school supply,school supplies,office supply,stationery":"pencil,pen,marker,crayon,eraser,ruler,notebook,binder,backpack,paper,glue,scissors,stapler,tape,highlighter,folder,calculator,sharpie",
+"tool,tools":"hammer,screwdriver,wrench,pliers,saw,drill,tape measure,level,nails,screws,ladder,toolbox,shovel,rake,axe,crowbar,wd 40,duct tape,flashlight",
+"weather":"rain,snow,sunny,cloudy,windy,storm,hail,fog,thunder,lightning,hurricane,tornado,blizzard,heat wave,sleet,humid,cold,hot",
+"color,colour,colors":"red,blue,green,yellow,orange,purple,pink,black,white,brown,gray,grey,gold,silver,navy,teal,beige",
+"body part,body parts":"head,hand,hands,foot,feet,arm,leg,eye,eyes,nose,mouth,ear,ears,knee,elbow,finger,toe,back,neck,shoulder,stomach,face,hair,teeth,heart",
+"family,family member,relative,relatives":"mom,dad,mother,father,brother,sister,grandma,grandpa,grandmother,grandfather,aunt,uncle,cousin,son,daughter,wife,husband,baby,bubby,zeidy,savta,saba,ima,abba,tatty,mommy",
+"bathroom item,toiletries,toiletry":"toothbrush,toothpaste,soap,shampoo,conditioner,towel,razor,deodorant,mouthwash,floss,toilet paper,brush,comb,lotion,perfume,cologne,hairdryer,sponge",
+"hobby,hobbies,activity,activities,pastime":"reading,gaming,video games,fishing,hiking,cooking,baking,sports,music,singing,dancing,drawing,painting,photography,gardening,knitting,biking,running,swimming,movies,shopping,collecting,chess,traveling",
+"movie,movies,film,show,tv show,tv shows":"frozen,toy story,lion king,shrek,harry potter,star wars,avengers,spiderman,batman,finding nemo,moana,cars,home alone,titanic,jaws,netflix,disney,pixar,marvel,friends,seinfeld,simpsons,the office",
+"breakfast,breakfast food":"eggs,cereal,pancakes,waffles,toast,bagel,bacon,oatmeal,yogurt,muffin,omelet,french toast,coffee,juice,fruit,cream cheese,lox,granola",
+"candy":"snickers,twix,kit kat,reeses,skittles,m&ms,starburst,sour patch,twizzlers,hersheys,gummy bears,lollipop,bubble gum,jolly rancher,swedish fish,milky way,nerds,laffy taffy,airheads",
+"gift,gifts,present,presents":"toy,gift card,money,cash,jewelry,watch,perfume,flowers,book,candy,chocolate,gift basket,sweater,gadget,phone,game,tickets,wine",
+"cleaning item,cleaning supplies,chore,chores":"mop,broom,vacuum,sponge,bleach,windex,lysol,paper towels,rag,duster,dustpan,bucket,laundry,dishes,trash,sweeping,scrubbing"
+};
+const CMAP={};const CLAB=[];
+Object.keys(CATS).forEach((labels,ci)=>{CLAB.push(labels.split(',').map(x=>norm(x)));CATS[labels].split(',').forEach(it=>{const k=norm(it);if(k)(CMAP[k]=CMAP[k]||new Set()).add(ci)})});
+function catIds(p){const n=norm(p),w=n.split(' ').filter(Boolean),out=new Set(),add=k=>{if(CMAP[k])CMAP[k].forEach(i=>out.add(i))};add(n);w.forEach(x=>{add(x);add(stem(x))});for(let i=0;i<w.length-1;i++)add(w[i]+' '+w[i+1]);for(let i=0;i<w.length-2;i++)add(w[i]+' '+w[i+1]+' '+w[i+2]);return out}
+function isLabel(name,ci){const n=norm(name),ns=n.split(' ').map(stem).join(' ');return CLAB[ci].some(l=>l===n||l.split(' ').map(stem).join(' ')===ns)}
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i]}for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function score(said,name){const s=norm(said),n=norm(name);if(!s||!n)return 0;if(s===n)return 1;
+ if((' '+s+' ').includes(' '+n+' '))return .95;
+ const sw=s.split(' ').map(stem),nw=n.split(' ').map(stem);if(nw.every(w=>sw.includes(w)))return .9;
+ let best=1-lev(s,n)/Math.max(s.length,n.length);
+ if(nw.length===1)sw.forEach(w=>{if(w.length>2){best=Math.max(best,1-lev(w,nw[0])/Math.max(w.length,nw[0].length))}});
+ const a=ids(said),b=ids(name);for(const i of a)if(b.has(i)){best=Math.max(best,.85);break}
+ // fuzzy word -> synonym of a word (typos of synonyms): compare each said word to each group word
+ if(best<.78)sw.forEach(w=>{if(w.length>3){for(const k in GMAP){if(k.indexOf(' ')<0&&Math.abs(k.length-w.length)<2&&1-lev(w,k)/Math.max(w.length,k.length)>=.82){const bb=ids(name);if(GMAP[k].some(i=>bb.has(i)))best=Math.max(best,.8)}}}});
+ {const gi=catIds(said);for(const ci of gi){if(isLabel(name,ci)){best=Math.max(best,.88);break}}}
+ return best}
+function matchAny(alts){let best={i:-1,s:0};S.ans.forEach((a,i)=>a.names.forEach(n=>alts.forEach(t=>{const sc=score(t,n);if(sc>best.s)best={i,s:sc}})));return best}
+/* ---------- host logic ---------- */
+function log(t){const l=$('log');if(!l)return;l.innerHTML=new Date().toLocaleTimeString()+'  '+t.replace(/</g,'&lt;')+'<br>'+l.innerHTML}
+function ev(n,extra){send(Object.assign({t:'ev',n},extra||{}))}
+function push(){render();send({t:'state',s:S})}
+function other(t){return 1-t}
+function loadQ(){const t=localStorage.getItem('ffq')||SAMPLE;$('ta').value=t;Q=parse(t);$('auto').checked=localStorage.getItem('ffauto')!=='0'}
+function saveQ(){localStorage.setItem('ffq',$('ta').value);Q=parse($('ta').value);qi=-1;$('ed').close();nextQ()}
+function resetQ(){localStorage.removeItem('ffq');$('ta').value=SAMPLE}
+function startQ(){const q=Q[qi];if(!q)return;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.mult=q.m;S.bank=0;S.strikes=0;S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
+ S.status='FACE-OFF! Who buzzed first? Press Q / P';push()}
+function nextQ(){if(!Q.length)return;qi=(qi+1)%Q.length;startQ()}
+function setFirst(t){if(S.phase!=='faceoff'||S.turn>=0)return;S.first=t;S.turn=t;S.status='FACE-OFF: '+S.names[t]+' answers';ev('buzz',{team:t});push()}
+function reveal(i,addBank=true){const a=S.ans[i];if(!a||a.open)return false;a.open=true;if(addBank)S.bank+=a.pts;ev('flip',{i});return true}
+function finishRound(winTeam,why){const v=S.bank*S.mult;S.scores[winTeam]+=v;S.winner=winTeam;S.phase='done';S.status=S.names[winTeam]+' wins '+v+' points'+(S.mult>1?' (x'+S.mult+')':'')+'! '+(why||'');S.bank=0;S.bankShown=v;ev('win',{text:S.names[winTeam]+' WINS '+v+'!',sub:(why||'')+(S.mult>1?'  (x'+S.mult+' round)':'')});push();
+ setTimeout(()=>{let any=false;S.ans.forEach((a,i)=>{if(!a.open){a.open=true;any=true;ev('flip',{i,quiet:1})}});if(any)push()},1800)}
+function guess(alts,forcedIdx){
+ if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'){log('(ignored, no active guess phase)');return}
+ if(S.phase==='faceoff'&&S.turn<0){S.heard=alts[0];log('Press Q or P first: who buzzed?');push();return}
+ let idx=-1,sc=0;
+ if(forcedIdx!=null){idx=forcedIdx;sc=1}else{const m=matchAny(alts);idx=m.i;sc=m.s;if(sc<.78)idx=-1}
+ S.heard=alts[0];
+ if(idx>=0&&S.ans[idx].open&&forcedIdx==null){log('"'+alts[0]+'" already on the board');S.heard=alts[0]+' (already up)';push();return}
+ // host override: clicking an answer right after an auto strike removes that strike
+ if(idx>=0&&forcedIdx!=null&&lastAuto&&Date.now()-lastAuto.t<20000&&S.phase===lastAuto.phase){undoStrike(true)}
+ const hit=idx>=0;
+ log('"'+alts[0]+'" -> '+(hit?S.ans[idx].text+' ('+Math.round(sc*100)+'%)':'no match'));
+ if(S.phase==='faceoff'){
+  const t=S.turn;
+  if(hit){reveal(idx);S.fo.push({team:t,rank:idx})}else{S.fo.push({team:t,rank:99});ev('strike',{soft:1})}
+  const f=S.fo;
+  if(hit&&idx===0){S.suggest=t;S.phase='choose';S.status='#1 answer! '+S.names[t]+' chooses: PLAY or PASS'}
+  else if(f.length===1){S.turn=other(t);S.status='FACE-OFF: '+S.names[S.turn]+' answers'}
+  else{const a=f[0],b=f[1];let w;if(a.rank===99&&b.rank===99){w=-1}else w=a.rank<b.rank?a.team:b.team;S.suggest=w;S.phase='choose';
+   S.status=w<0?'Both missed. Host picks who gets control':S.names[w]+' had the higher answer: PLAY or PASS'}
+  push();return}
+ if(S.phase==='play'){
+  if(hit){reveal(idx);const all=S.ans.every(a=>a.open);if(all){push();ev('top');finishRound(S.ctrl,'Board cleared!');return}S.status=S.names[S.ctrl]+' is playing: next answer'}
+  else{S.strikes++;ev('strike');lastAuto={t:Date.now(),phase:'play',forced:forcedIdx==null};
+   if(S.strikes>=3){S.phase='steal';S.turn=other(S.ctrl);S.status='THREE STRIKES! '+S.names[S.turn]+' can STEAL with one answer'}
+   else S.status=S.names[S.ctrl]+': '+S.strikes+' strike'+(S.strikes>1?'s':'')}
+  push();return}
+ if(S.phase==='steal'){
+  if(hit){reveal(idx);ev('top');finishRound(S.turn,'Steal!')}
+  else{ev('strike');S.strikes=3;finishRound(S.ctrl,'Steal failed.')}
+  return}}
+let lastAuto=null;
+function hostWrong(){if(S.phase==='faceoff'&&S.turn>=0){guess(['(marked wrong)'],-1);return}guess(['(marked wrong)'],-1)}
+function undoStrike(silent){if(S.phase==='play'&&S.strikes>0){S.strikes--;S.status=S.names[S.ctrl]+' is playing: strike removed';if(!silent)push()}
+ else if(S.phase==='steal'){S.phase='play';S.strikes=2;S.turn=-1;S.status=S.names[S.ctrl]+' is playing: strike removed';if(!silent)push()}
+ else if(S.phase==='done'&&S.strikes>=3&&S.winner===S.ctrl){/* too late */}}
+function choose(team,play){if(S.phase!=='choose')return;S.ctrl=play?team:other(team);S.phase='play';S.strikes=0;S.turn=-1;S.status=S.names[S.ctrl]+' is playing! Find the answers. 3 strikes and the other team can steal';push()}
+function revealRest(){S.ans.forEach((a,i)=>{if(!a.open){a.open=true;ev('flip',{i,quiet:1})}});push()}
+function award(t){const v=S.bank*S.mult;if(!v)return;S.scores[t]+=v;S.bank=0;ev('win');push()}
+function adj(t,d){S.scores[t]+=d;push()}
+function setNames(){S.names=[$('tn0').value||'Team 1',$('tn1').value||'Team 2'];push()}
+function openBoard(){window.open(location.href.split('#')[0]+'#board','ffboard','width=1280,height=800')}
+/* ---------- host UI ---------- */
+function renderHost(){
+ $('hq').textContent=S.q?S.q+(S.mult>1?'   (x'+S.mult+')':''):'No question loaded';
+ $('hstat').textContent=S.status+(S.phase==='play'||S.phase==='steal'||S.phase==='done'?'   |   Bank '+S.bank*S.mult+'   |   Strikes '+('X'.repeat(S.strikes)||'none'):'');
+ for(const t of [0,1]){$('hs'+t).innerHTML=S.names[t]+'<b>'+S.scores[t]+'</b>';$('hs'+t).className='sc'+(((S.phase==='play'?S.ctrl:(S.phase==='steal'||S.phase==='faceoff'?S.turn:-1))===t)?' act':'')}
+ let c='';
+ if(S.phase==='faceoff'&&S.turn<0)c='<button onclick="setFirst(0)">'+S.names[0]+' buzzed first</button><button onclick="setFirst(1)">'+S.names[1]+' buzzed first</button>';
+ if(S.phase==='choose'){for(const t of [0,1]){c+='<button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',true)">'+S.names[t]+' PLAYS</button><button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',false)">'+S.names[t]+' PASSES</button> '}}
+ if(S.phase==='idle')c='<button class="g" onclick="nextQ()">Start first question</button>';
+ $('ctl').innerHTML=c;
+ const sh=$('sheet');sh.innerHTML='';S.ans.forEach((a,i)=>{const b=document.createElement('button');b.className=a.open?'done':'';b.innerHTML='<span>'+(i+1)+'. '+a.text.toUpperCase()+'</span><span>'+a.pts+(a.open?' &#10003;':'')+'</span>';b.onclick=()=>{if(a.open)return;if(S.phase==='faceoff'&&S.turn<0){log('Choose who buzzed first');return}guess([a.text],i)};sh.appendChild(b)});
+ if(document.activeElement!==$('tn0'))$('tn0').value=S.names[0];if(document.activeElement!==$('tn1'))$('tn1').value=S.names[1]}
+/* ---------- board UI ---------- */
+let lastQid=-1;
+function renderBoard(){
+ $('n0').textContent=S.names[0];$('n1').textContent=S.names[1];$('s0').textContent=S.scores[0];$('s1').textContent=S.scores[1];
+ $('bankv').textContent=S.bank*S.mult;$('mult').textContent=S.mult>1?'x'+S.mult+' round':'';
+ const act=S.phase==='play'?S.ctrl:(S.phase==='steal'||S.phase==='faceoff'?S.turn:(S.phase==='done'?S.winner:-1));
+ $('t0').classList.toggle('active',act===0);$('t1').classList.toggle('active',act===1);
+ $('q').textContent=S.q||'Waiting for host...';$('status').textContent=S.status;$('strikeDots').textContent='\u2716 '.repeat(S.phase==='faceoff'?0:S.strikes);$('heardb').textContent=S.heard?'heard: '+S.heard:'';
+ if(lastQid!==S.qid){lastQid=S.qid;const g=$('grid');g.innerHTML='';for(let i=0;i<10;i++){const a=S.ans[i];const d=document.createElement('div');d.className='slot'+(a?'':' empty');
+  d.innerHTML='<div class="in"><div class="face front"><b>'+(i+1)+'</b></div><div class="face back"><span>'+(a?a.text:'')+'</span><span class="p">'+(a?a.pts:'')+'</span></div></div>';g.appendChild(d)}}
+ document.querySelectorAll('.slot').forEach((d,i)=>{const a=S.ans[i];if(a&&a.open)d.classList.add('open');else d.classList.remove('open')})}
+let bt;function showBanner(t,sub,ms){const b=$('banner');b.innerHTML='<b>'+t.replace(/</g,'&lt;')+'</b>'+(sub?'<i>'+sub.replace(/</g,'&lt;')+'</i>':'');b.className='';void b.offsetWidth;b.className='show';clearTimeout(bt);bt=setTimeout(()=>b.className='',ms||2600)}
+function boardEv(m){
+ if(m.n==='flip'){const d=document.querySelectorAll('.slot')[m.i];if(d){d.classList.add('open');if(!m.quiet){d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')}}if(!m.quiet)SND.ding()}
+ else if(m.n==='strike'){if(S.strikes>=3&&!m.soft&&S.phase==='steal')setTimeout(()=>showBanner('STEAL CHANCE!',(S.names[S.turn]||'')+' gets one guess',2500),1400);const s=$('strikes');$('xs').textContent=m.soft?'X':'X '.repeat(Math.max(1,S.strikes)).trim();s.style.display='flex';SND.strike();setTimeout(()=>s.style.display='none',1500)}
+ else if(m.n==='buzz'){SND.buzz();showBanner((S.names[m.team]||'')+' BUZZED!','',1200)}
+ else if(m.n==='banner'){SND.buzz();showBanner(m.text,m.sub,m.ms)}
+ else if(m.n==='win'){SND.win();showBanner(m.text,m.sub,3200)}else if(m.n==='top'){SND.top()}}
+/* ---------- voice ---------- */
+let rec=null,micOn=false;
+function toggleMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Voice needs Chrome or Edge. Type answers or click them instead.');return}
+ micOn=!micOn;$('micbtn').textContent='Mic: '+(micOn?'ON':'OFF');$('micbtn').className=micOn?'g':'dim';if(!micOn){rec&&rec.stop();rec=null;return}startRec(SR)}
+function startRec(SR){rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
+ rec.onresult=e=>{const r=e.results[e.results.length-1];const alts=[];for(let i=0;i<r.length;i++)alts.push(r[i].transcript);heardIn(alts)};
+ rec.onerror=e=>log('Mic error: '+e.error);rec.onend=()=>{if(micOn)try{startRec(SR)}catch(x){}};rec.start()}
+function heardIn(alts){
+ if(S.phase==='play'||S.phase==='steal'||S.phase==='faceoff'){
+  const m=matchAny(alts);
+  if(m.i<0||m.s<.78){ if(!$('auto').checked){S.heard=alts[0]+' (no match)';log('"'+alts[0]+'" no match (auto-strike off)');push();return} }
+ }
+ guess(alts)}
+/* ---------- boot ---------- */
+if(MODE==='board'){
+ onMsg=m=>{if(m.t==='state'){S=m.s;renderBoard()}else if(m.t==='ev')boardEv(m)};
+ render=renderBoard;
+ $('snd').onclick=()=>{try{A().resume()}catch(e){}$('snd').classList.add('hide');SND.ding()};
+ addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
+ send({t:"hello"});
+}else{
+ var render=renderHost;
+ onMsg=m=>{if(m.t==='hello')send({t:'state',s:S})};
+ $('ans').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&$('ans').value.trim()){heardIn([$('ans').value.trim()]);$('ans').value=''}});
+ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||$('ed').open)return;const k=e.key.toLowerCase();
+  if(k==='q')setFirst(0);else if(k==='p')setFirst(1);else if(k==='n')nextQ();else if(k==='x')hostWrong();else if(k==='m')toggleMic();else if(k>='0'&&k<='9'){const i=k==='0'?9:+k-1;if(S.ans[i]&&!S.ans[i].open)guess([S.ans[i].text],i)}});
+ loadQ();render();send({t:'state',s:S});
+}
+if(MODE==='board')var render=renderBoard;
+</script></body></html>
