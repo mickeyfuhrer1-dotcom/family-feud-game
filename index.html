@@ -51,7 +51,8 @@ body.host{background:#10143a;font-family:Arial,Helvetica,sans-serif}
 #hmid{flex:1;background:#1a2260;border-radius:12px;padding:10px 16px}
 #hq{font-size:26px;font-weight:bold}
 #hstat{font-size:18px;color:#ffe27a;margin-top:4px}
-#ctl button{font-size:20px;padding:14px 20px}
+#guide{background:#f5c518;color:#0b1240;border-radius:12px;padding:12px 18px;font-size:26px;font-weight:bold;line-height:1.25}#guide small{display:block;font-size:15px;font-weight:normal;margin-top:4px;opacity:.85}
+#ctl button{font-size:24px !important;padding:18px 26px !important}
 #sheet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #sheet button{display:flex;justify-content:space-between;align-items:center;font-size:24px;padding:16px 18px;text-align:left;margin:0}
 #sheet button.done{background:#2a2;color:#fff;opacity:.55}
@@ -87,13 +88,14 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
  <div id="hbar"><div class="sc" id="hs0"></div>
   <div id="hmid"><div id="hq">No question loaded</div><div id="hstat"></div></div>
   <div class="sc" id="hs1"></div></div>
+ <div id="guide"></div>
  <div id="ctl"></div>
  <div id="sheet"></div>
  <div id="hfoot">
   <input type="text" id="ans" placeholder="Or type what they said, press Enter" autocomplete="off">
   <button class="red big" onclick="hostWrong()">&#10006; WRONG</button>
   <button class="dim big" id="micbtn" onclick="toggleMic()">Mic OFF</button>
-  <button class="g big" onclick="nextQ()">Next question &raquo;</button>
+  <button class="g big" id="nxt" onclick="nextQ()">Next question &raquo;</button>
  </div>
  <details id="more"><summary>More (board window, undo, scores, questions)</summary>
   <div style="margin:8px 0">
@@ -284,6 +286,17 @@ function renderHost(){
  if(S.phase==='faceoff'&&S.turn<0)c='<button onclick="setFirst(0)">'+S.names[0]+' buzzed first</button><button onclick="setFirst(1)">'+S.names[1]+' buzzed first</button>';
  if(S.phase==='choose'){for(const t of [0,1]){c+='<button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',true)">'+S.names[t]+' PLAYS</button><button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',false)">'+S.names[t]+' PASSES</button> '}}
  if(S.phase==='idle')c='<button class="g" onclick="nextQ()">Start first question</button>';
+
+ let g='';const N=S.names,T=S.turn;
+ if(S.phase==='idle')g='Tap START to begin the first question.';
+ else if(S.phase==='faceoff'&&T<0)g='STEP 1: Read the question. WHO BUZZED FIRST? Tap their team below.<small>Only the first buzzer answers first.</small>';
+ else if(S.phase==='faceoff')g='STEP 2: '+N[T].toUpperCase()+' answers. Tap what they said on the board, or type it. Not on the board? Tap WRONG.<small>The other team then gets one answer too. The higher answer wins control.</small>';
+ else if(S.phase==='choose')g='STEP 3: '+(S.suggest>=0?N[S.suggest].toUpperCase()+' won the face-off. ':'Both missed. ')+'Tap PLAY or PASS for them.<small>Play = their team tries to find all the answers. Pass = the other team plays.</small>';
+ else if(S.phase==='play')g='STEP 4: '+N[S.ctrl].toUpperCase()+' is playing. Tap each correct answer they say. Wrong answer? Tap WRONG.<small>3 strikes and '+N[1-S.ctrl]+' gets ONE steal guess. Clear the whole board to win the bank.</small>';
+ else if(S.phase==='steal')g='STEAL! '+N[T].toUpperCase()+' gets ONE guess. Tap the answer if right, or tap WRONG.<small>Right = they take the whole bank. Wrong = '+N[S.ctrl]+' keeps it.</small>';
+ else if(S.phase==='done')g=S.status+'<small>Tap NEXT QUESTION to start the next round.</small>';
+ $('guide').innerHTML=g;$('nxt').style.display='none';
+ if(S.phase==='done')c='<button class="g big" onclick="nextQ()">NEXT QUESTION &raquo;</button>';
  $('ctl').innerHTML=c;
  const sh=$('sheet');sh.innerHTML='';S.ans.forEach((a,i)=>{const b=document.createElement('button');b.className=a.open?'done':'';b.innerHTML='<span>'+(i+1)+'. '+a.text.toUpperCase()+'</span><span>'+a.pts+(a.open?' &#10003;':'')+'</span>';b.onclick=()=>{if(a.open)return;if(S.phase==='faceoff'&&S.turn<0){log('Choose who buzzed first');return}guess([a.text],i)};sh.appendChild(b)});
  if(document.activeElement!==$('tn0'))$('tn0').value=S.names[0];if(document.activeElement!==$('tn1'))$('tn1').value=S.names[1]}
