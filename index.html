@@ -244,7 +244,6 @@ function guess(alts,forcedIdx,fromAI){
  S.heard=alts[0];
  if(idx>=0&&S.ans[idx].open&&forcedIdx==null){log('"'+alts[0]+'" already on the board');S.heard=alts[0]+' (already up)';push();return}
  // host override: clicking an answer right after an auto strike removes that strike
- if(idx>=0&&forcedIdx!=null&&!fromAI&&lastAuto&&Date.now()-lastAuto.t<20000&&S.phase===lastAuto.phase){undoStrike(true)}
  const hit=idx>=0;
  log('"'+alts[0]+'" -> '+(hit?S.ans[idx].text+(fromAI?' (AI)':' ('+Math.round(sc*100)+'%)'):'no match'));
  if(S.phase==='faceoff'){
@@ -285,6 +284,7 @@ function renderHost(){
  let c='';
  if(S.phase==='faceoff'&&S.turn<0)c='<button onclick="setFirst(0)">'+S.names[0]+' buzzed first</button><button onclick="setFirst(1)">'+S.names[1]+' buzzed first</button>';
  if(S.phase==='choose'){for(const t of [0,1]){c+='<button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',true)">'+S.names[t]+' PLAYS</button><button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',false)">'+S.names[t]+' PASSES</button> '}}
+ if(S.phase==='play'&&S.strikes>0)c+='<button class="dim" onclick="undoStrike()">Undo last strike (mistake)</button>';
  if(S.phase==='idle')c='<button class="g" onclick="nextQ()">Start first question</button>';
 
  let g='';const N=S.names,T=S.turn;
