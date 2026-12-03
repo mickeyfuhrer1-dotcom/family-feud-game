@@ -258,7 +258,7 @@ function nextQ(){if(!Q.length)return;qi=(qi+1)%Q.length;startQ()}
 function setFirst(t){if(S.phase!=='faceoff'||S.turn>=0)return;S.first=t;S.turn=t;S.status='FACE-OFF: '+S.names[t]+' answers';ev('buzz',{team:t});push()}
 function reveal(i,addBank=true){const a=S.ans[i];if(!a||a.open)return false;a.open=true;if(addBank)S.bank+=a.pts;ev('flip',{i});return true}
 function finishRound(winTeam,why){const v=S.bank*S.mult;S.scores[winTeam]+=v;S.winner=winTeam;S.phase='done';S.status=S.names[winTeam]+' wins '+v+' points'+(S.mult>1?' (x'+S.mult+')':'')+'! '+(why||'');S.bank=0;S.bankShown=v;ev('win',{text:S.names[winTeam]+' WINS '+v+'!',sub:(why||'')+(S.mult>1?'  (x'+S.mult+' round)':'')});push();
- setTimeout(()=>{let any=false;S.ans.forEach((a,i)=>{if(!a.open){a.open=true;any=true;ev('flip',{i,quiet:1})}});if(any)push()},1800)}
+ const q0=S.qid;setTimeout(()=>{if(S.qid!==q0||S.phase!=='done')return;let any=false;S.ans.forEach((a,i)=>{if(!a.open){a.open=true;any=true;ev('flip',{i,quiet:1})}});if(any)push()},1800)}
 function guess(alts,forcedIdx,fromAI){
  if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'){log('(ignored, no active guess phase)');return}
  if(S.phase==='faceoff'&&S.turn<0){S.heard=alts[0];log('Press Q or P first: who buzzed?');push();return}
@@ -337,7 +337,7 @@ function renderBoard(){
 let bt;function showBanner(t,sub,ms){const b=$('banner');b.innerHTML='<b>'+t.replace(/</g,'&lt;')+'</b>'+(sub?'<i>'+sub.replace(/</g,'&lt;')+'</i>':'');b.className='';void b.offsetWidth;b.className='show';clearTimeout(bt);bt=setTimeout(()=>b.className='',ms||2600)}
 function boardEv(m){
  if(m.n==='flip'){const d=document.querySelectorAll('.slot')[m.i];if(d){d.classList.add('open');if(!m.quiet){d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')}}if(!m.quiet)SND.ding()}
- else if(m.n==='strike'){if(S.strikes>=3&&!m.soft&&S.phase==='steal')setTimeout(()=>showBanner('STEAL CHANCE!',(S.names[S.turn]||'')+' gets one guess',2500),1400);const s=$('strikes');$('xs').textContent=m.soft?'X':'X '.repeat(Math.max(1,S.strikes)).trim();s.style.display='flex';SND.strike();setTimeout(()=>s.style.display='none',1500)}
+ else if(m.n==='strike'){if(S.strikes>=3&&!m.soft&&S.phase==='steal')setTimeout(()=>{if(S.phase==='steal')showBanner('STEAL CHANCE!',(S.names[S.turn]||'')+' gets one guess',2500)},1400);const s=$('strikes');$('xs').textContent=m.soft?'X':'X '.repeat(Math.max(1,S.strikes)).trim();s.style.display='flex';SND.strike();setTimeout(()=>s.style.display='none',1500)}
  else if(m.n==='buzz'){SND.buzz();showBanner((S.names[m.team]||'')+' BUZZED!','',1200)}
  else if(m.n==='banner'){SND.buzz();showBanner(m.text,m.sub,m.ms)}
  else if(m.n==='win'){SND.win();showBanner(m.text,m.sub,3200)}else if(m.n==='top'){SND.top()}}
