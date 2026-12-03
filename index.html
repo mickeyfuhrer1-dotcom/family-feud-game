@@ -70,6 +70,7 @@ button.red{background:#d11;color:#fff}button.g{background:#2a2;color:#fff}button
 input[type=text],input[type=password]{font:18px Arial;padding:12px;border-radius:10px;border:2px solid #f5c518;background:#0b1240;color:#fff;flex:1;min-width:0}
 details{background:#1a2260;border-radius:12px;padding:10px;font-size:14px}summary{cursor:pointer}
 #log{font:13px Arial;color:#bcd;max-height:140px;overflow:auto;margin-top:6px}
+#ver{position:fixed;bottom:6px;right:10px;font:12px Arial;color:#445;z-index:1}
 dialog{width:min(900px,92vw);background:#10206b;color:#fff;border:4px solid #f5c518;border-radius:16px;font:14px Arial}
 textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid #556;border-radius:8px;padding:10px;font:14px monospace}
 </style></head>
@@ -128,6 +129,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
   <div><input type="text" id="tn0" style="width:40%" onchange="setNames()"> <input type="text" id="tn1" style="width:40%" onchange="setNames()"></div>
   <div id="log"></div>
  </details>
+ <div id="ver">game v3 - Dec 3, 4:30pm build</div>
 </div>
 <dialog id="ed"><h3>Questions (one per line)</h3>
 <p style="font:13px Arial">Format: <b>Question | answer:points ; answer:points ; ...</b> Up to 10 answers. Aliases with slashes, e.g. <b>snacks/chips/nosh:30</b>. Start a line with <b>x2</b> or <b>x3</b> for multiplier rounds. The built-in synonym list also catches common meanings (snack = chips = nosh), so aliases are for unusual wording.</p>
