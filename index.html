@@ -6,7 +6,13 @@
 body{margin:0;font-family:Arial Black,Helvetica,Arial,sans-serif;color:#fff;min-height:100vh}
 body.board{background:radial-gradient(ellipse at 50% 35%,#3a7dff 0,#0c2fa8 40%,#040c3a 100%);overflow:hidden}
 body.board:before{content:'';position:fixed;inset:0;background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,215,90,.07) 0 6deg,transparent 6deg 12deg);pointer-events:none}
-#logo{text-align:center;font-size:40px;letter-spacing:6px;font-style:italic;background:linear-gradient(#fff6c2,#f5c518 45%,#a8760a 55%,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3d00) drop-shadow(0 0 14px rgba(255,200,40,.7));line-height:1;margin:2px 0}
+#logo,.logo{text-align:center;font-size:40px;letter-spacing:6px;font-style:italic;background:linear-gradient(#fff6c2,#f5c518 45%,#a8760a 55%,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3d00) drop-shadow(0 0 14px rgba(255,200,40,.7));line-height:1;margin:2px 0}
+#pickUI{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#3a7dff 0,#0c2fa8 40%,#040c3a 100%);text-align:center;padding:20px}
+#pickUI .logo{font-size:64px}
+#pickUI .sub{color:#ffe27a;font-size:26px;margin:22px 0 20px;text-shadow:0 2px 6px #000}
+.pbtn{display:block;width:min(560px,92vw);margin:14px auto;padding:24px 28px;font:bold 30px 'Arial Black',Arial,sans-serif;background:linear-gradient(#4a88ff,#0a2a8f 52%,#0d36b5);color:#fff;border:5px solid #e8b923;outline:3px solid #fff2a8;outline-offset:2px;border-radius:18px;box-shadow:0 0 28px rgba(245,197,24,.5)}
+.pbtn:hover{filter:brightness(1.2)}
+.pbtn small{display:block;font-size:15px;font-weight:normal;opacity:.85;margin-top:6px}
 body.host{background:#10143a;font-family:Arial,Helvetica,sans-serif}
 .hide{display:none!important}
 /* ---------- board ---------- */
@@ -68,6 +74,12 @@ dialog{width:min(900px,92vw);background:#10206b;color:#fff;border:4px solid #f5c
 textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid #556;border-radius:8px;padding:10px;font:14px monospace}
 </style></head>
 <body>
+<!-- PROFILE PICKER -->
+<div id="pickUI" class="hide">
+ <div class="logo">FAMILY FEUD</div>
+ <div class="sub">Whose family is playing?</div>
+ <div id="picklist"></div>
+</div>
 <!-- BOARD -->
 <div id="boardUI" class="hide">
  <div id="snd"><div>Click here once to turn on sound<div style="font-size:20px;margin-top:12px">(then drag this window to the big screen and press F)</div></div></div>
@@ -85,6 +97,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
 </div>
 <!-- HOST -->
 <div id="hostUI" class="hide"><div id="h">
+ <div id="hprof" style="text-align:center;color:#ffe27a;font-size:15px"></div>
  <div id="hbar"><div class="sc" id="hs0"></div>
   <div id="hmid"><div id="hq">No question loaded</div><div id="hstat"></div></div>
   <div class="sc" id="hs1"></div></div>
@@ -107,6 +120,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
    <button class="dim" onclick="award(0)">Bank to team 1</button><button class="dim" onclick="award(1)">Bank to team 2</button>
    <button class="dim" onclick="adj(0,-10)">T1 -10</button><button class="dim" onclick="adj(0,10)">T1 +10</button>
    <button class="dim" onclick="adj(1,-10)">T2 -10</button><button class="dim" onclick="adj(1,10)">T2 +10</button>
+   <button class="dim" onclick="showPicker()">Switch profile</button>
    <button class="dim" onclick="if(confirm('Reset scores?')){S.scores=[0,0];push()}">Reset scores</button>
   </div>
   <div style="margin:8px 0;padding:8px;background:#10143a;border-radius:8px"><b>AI answer checking</b> (optional). Key stays in this browser only.<br><input type="password" id="aikey" placeholder="Paste Google AI Studio API key here" style="width:46%" autocomplete="off"> <input type="text" id="aimodel" style="width:30%"> <label><input type="checkbox" id="aion" checked> on</label> <button onclick="saveAI()">Save</button> <button class="dim" onclick="aiTest()">Test</button><div id="aistat" style="margin-top:4px;color:#ffe27a"></div></div>
@@ -118,13 +132,14 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
 <dialog id="ed"><h3>Questions (one per line)</h3>
 <p style="font:13px Arial">Format: <b>Question | answer:points ; answer:points ; ...</b> Up to 10 answers. Aliases with slashes, e.g. <b>snacks/chips/nosh:30</b>. Start a line with <b>x2</b> or <b>x3</b> for multiplier rounds. The built-in synonym list also catches common meanings (snack = chips = nosh), so aliases are for unusual wording.</p>
 <textarea id="ta"></textarea><br><br>
-<button onclick="saveQ()">Save and restart</button> <button class="dim" onclick="resetQ()">Reset to sample questions</button> <button class="dim" onclick="document.getElementById('ed').close()">Close</button>
+<button onclick="saveQ()">Save and restart</button> <button class="dim" onclick="resetQ()">Reset to this profile's questions</button> <button class="dim" onclick="document.getElementById('ed').close()">Close</button>
 </dialog></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const MODE=location.hash.indexOf('board')>=0?'board':'host';
-document.body.className=MODE;$(MODE==='board'?'boardUI':'hostUI').classList.remove('hide');
+document.body.className=MODE;
+if(MODE==='board')$('boardUI').classList.remove('hide');
 document.title=MODE==='board'?'Family Feud - BOARD':'Family Feud - HOST';
 /* ---------- sync ---------- */
 const bc=('BroadcastChannel' in window)?new BroadcastChannel('ff-sync'):null;
@@ -143,19 +158,27 @@ const SND={ding:()=>{tone(880,.25,'triangle');tone(1320,.5,'triangle',.12)},
  top:()=>{tone(1047,.2,'triangle');tone(1568,.7,'triangle',.1)}};
 /* ---------- state (host owns it) ---------- */
 let S={qid:0,q:'',ans:[],mult:1,scores:[0,0],bank:0,strikes:0,phase:'idle',ctrl:-1,turn:-1,first:-1,fo:[],names:['Team 1','Team 2'],status:'',heard:'',winner:-1,suggest:-1};
-const SAMPLE=`Name something you do or play on Hanukkah | dreidel/spinning top/sevivon:34 ; light the menorah/menorah/candles/lights:22 ; gelt/chocolate coins/chocolate:16 ; eat latkes/latkes/eat:12 ; open presents/gifts:10 ; sing/songs:6
-Name a food you eat on Hanukkah | latkes/potato pancakes/levivot:38 ; sufganiyot/donuts/jelly donuts/doughnuts:30 ; gelt/chocolate:10 ; applesauce:7 ; brisket/meat:6 ; cheese/cheese blintzes:5 ; fried food/oil:4
-x2 Name something people put on latkes | applesauce:45 ; sour cream:30 ; ketchup:10 ; sugar/cinnamon:7 ; salt:5 ; cheese:3
-Name something you would find on a Hanukkah table | menorah/chanukiah/candles:30 ; dreidels:22 ; gelt:16 ; latkes:14 ; sufganiyot/donuts:10 ; oil/olive oil:5 ; presents/gifts:3
-Name a Hanukkah song | Maoz Tzur/rock of ages:34 ; Dreidel Dreidel Dreidel/I made it out of clay/dreidel song:30 ; Hanerot Halalu:12 ; Sevivon Sov Sov Sov/sevivon:10 ; Al Hanissim:8 ; Hanukkah song/eight days:6
-x2 Name a Hanukkah gift a kid wants | money/gelt/cash:30 ; toys/lego/legos:22 ; video games/game/xbox/playstation:18 ; book/books:10 ; clothes/sneakers:10 ; candy:10
-Name something a family brings to a Shabbos meal | challah/bread:30 ; wine/grape juice/kiddush wine:24 ; dessert/cake/cookies:18 ; flowers:12 ; cholent/chulent:8 ; kugel:8
-Name a Jewish holiday other than Hanukkah | Pesach/Passover:30 ; Purim:24 ; Rosh Hashanah/new year:16 ; Yom Kippur:12 ; Sukkos/Sukkot:10 ; Shavuos/Shavuot:8
-Name something kids ask for at bedtime | water/glass of water/drink:35 ; story/book:22 ; hug/kiss:15 ; night light/light:12 ; snack/food:10 ; bathroom/potty:6
-Name something that always gets lost in a house with lots of kids | shoes/sneakers:30 ; socks:25 ; remote/tv remote:18 ; kippah/yarmulke/hat:12 ; phone/charger:10 ; homework/backpack:5
-x2 Name something you do on Shabbos afternoon | nap/sleep/rest/schluf:38 ; read/book:20 ; walk/go for a walk:14 ; play games/game/monopoly/board games:12 ; visit/guests/friends:10 ; learn/study/gemara:6
-x3 Name a Jewish food people love | cholent/chulent:25 ; kugel:20 ; matzah ball soup/soup/chicken soup:18 ; gefilte fish/fish:14 ; challah/bread:12 ; brisket:11
-Name something kids fight about on a car ride | radio/music:30 ; bathroom/pee:24 ; seat/window seat:20 ; are we there yet/how long:14 ; snacks:8 ; ipad/screen time:4`;
+const PROFILES=[
+ {id:'fuhrers',name:'The Fuhrers',questions:`Name something you always find in our fridge | Milk:30 ; Eggs:22 ; Cream Cheese:18 ; Juice/oj:14 ; Smart Balance/butter:10 ; Leftovers/leftover:6
+Name something that is always lost in our house | Chargers/charger/phone charger:32 ; Shoes/shoe/sneakers:24 ; Socks/sock:20 ; Remote/tv remote/remote control:12 ; Kippah/yarmulke:7 ; Sanity/my sanity:5
+Name a food you want on the table at a Shabbos meal | Steak/meat:24 ; Challah/bread:22 ; Deli Roll/deli:18 ; Schnitzel/chicken:16 ; Cholent/chulent:12 ; Garlic/garlic bread:8
+Name something Mommy or Tatty always say | Go to sleep/go to bed:26 ; Darn it/darn:22 ; Clean your room:18 ; Because I said so:14 ; Not now:12 ; Stop fighting/stop it:8
+Name something we argue about at home | Sports:30 ; Fantasy Football/fantasy:22 ; Bechira:14 ; The front seat/front seat/shotgun:12 ; Screen time/screens:12 ; Chores:10
+Name something we do on a family car ride | Listen to music/music:24 ; Fight over seats/fighting:22 ; Go to the bathroom/bathroom/pee:20 ; Eating/food/snacking:16 ; Watch videos/videos/movies:12 ; Sleep/nap:6
+Name your favorite Hanukkah food | Donuts/sufganiyot/doughnuts/jelly donuts:38 ; Latkes/potato pancakes:34 ; Gelt/chocolate coins:14 ; Applesauce/apple sauce:8 ; Sour cream:6
+Name something we do on Shabbos afternoon | Nap/sleep/rest:36 ; Read/reading/book:20 ; Play board games/board games/games:16 ; Go for a walk/walk:12 ; Visit friends/friends/guests:10 ; Learn/learning/gemara:6
+Name a place we love to go on family trips | Orlando/Disney/Disney World:28 ; Boca/Boca Raton/Florida:24 ; Poconos/the Poconos:16 ; Lake Anna:14 ; Israel:10 ; Utah:8
+Name something that takes forever when we are leaving the house | Finding shoes/shoes:28 ; Getting dressed/dressed:22 ; Finding socks/socks:18 ; Putting on coats/coats/jackets:14 ; Going to the bathroom/bathroom:12 ; Packing snacks/snacks:6
+Name a chore nobody wants to do | Dishes/doing dishes:34 ; Laundry:22 ; Taking out the trash/trash/garbage:18 ; Cleaning bathrooms/bathrooms:12 ; Vacuuming/vacuum:8 ; Setting the table:6
+Name a snack you grab late at night | Rice cakes and cheese/rice cakes:24 ; Bagel with butter/bagel:22 ; Popcorn:18 ; Cereal:14 ; Grapes:12 ; Apples/apple:10`},
+ {id:'liechtensteins',name:'The Liechtensteins',questions:``}
+];
+function curProfile(){const id=localStorage.getItem('ffprof');return PROFILES.find(p=>p.id===id)||PROFILES[0]}
+function showPicker(){if($('ed').open)$('ed').close();const l=$('picklist');l.innerHTML='';PROFILES.forEach(p=>{const b=document.createElement('button');b.className='pbtn';const empty=!p.questions.trim()&&!localStorage.getItem('ffq:'+p.id);b.innerHTML=p.name.replace(/</g,'&lt;')+(empty?'<small>questions coming soon</small>':'');b.onclick=()=>pickProfile(p.id);l.appendChild(b)});$('hostUI').classList.add('hide');$('pickUI').classList.remove('hide')}
+function pickProfile(id){const p=PROFILES.find(x=>x.id===id);if(!p)return;localStorage.setItem('ffprof',id);
+ S.names=['Team 1','Team 2'];S.scores=[0,0];S.bank=0;S.strikes=0;S.phase='idle';S.q='';S.ans=[];S.status='';S.heard='';S.qid++;qi=-1;
+ loadQ();$('hprof').textContent='Playing as: '+p.name;
+ $('pickUI').classList.add('hide');$('hostUI').classList.remove('hide');render();send({t:'state',s:S})}
 let Q=[],qi=-1;
 function parse(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{let m=1;const mm=l.match(/^x([23])\s+/i);if(mm){m=+mm[1];l=l.slice(mm[0].length)}
  const [q,a]=l.split('|');if(!a)return null;const ans=a.split(';').map(s=>s.trim()).filter(Boolean).slice(0,10).map(s=>{const i=s.lastIndexOf(':');const names=(i<0?s:s.slice(0,i)).split('/').map(x=>x.trim()).filter(Boolean);return{names,text:names[0],pts:i<0?10:parseInt(s.slice(i+1))||0,open:false}});
@@ -226,9 +249,9 @@ function log(t){const l=$('log');if(!l)return;l.innerHTML=new Date().toLocaleTim
 function ev(n,extra){send(Object.assign({t:'ev',n},extra||{}))}
 function push(){render();send({t:'state',s:S})}
 function other(t){return 1-t}
-function loadQ(){const t=localStorage.getItem('ffq')||SAMPLE;$('ta').value=t;Q=parse(t);$('auto').checked=localStorage.getItem('ffauto')!=='0'}
-function saveQ(){localStorage.setItem('ffq',$('ta').value);Q=parse($('ta').value);qi=-1;$('ed').close();nextQ()}
-function resetQ(){localStorage.removeItem('ffq');$('ta').value=SAMPLE}
+function loadQ(){const p=curProfile();const t=localStorage.getItem('ffq:'+p.id)||p.questions;$('ta').value=t;Q=parse(t);$('auto').checked=localStorage.getItem('ffauto')!=='0'}
+function saveQ(){const p=curProfile();localStorage.setItem('ffq:'+p.id,$('ta').value);Q=parse($('ta').value);qi=-1;$('ed').close();nextQ()}
+function resetQ(){const p=curProfile();localStorage.removeItem('ffq:'+p.id);$('ta').value=p.questions}
 function startQ(){const q=Q[qi];if(!q)return;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.mult=q.m;S.bank=0;S.strikes=0;S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
  S.status='FACE-OFF! Who buzzed first? Press Q / P';push()}
 function nextQ(){if(!Q.length)return;qi=(qi+1)%Q.length;startQ()}
@@ -285,10 +308,10 @@ function renderHost(){
  if(S.phase==='faceoff'&&S.turn<0)c='<button onclick="setFirst(0)">'+S.names[0]+' buzzed first</button><button onclick="setFirst(1)">'+S.names[1]+' buzzed first</button>';
  if(S.phase==='choose'){for(const t of [0,1]){c+='<button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',true)">'+S.names[t]+' PLAYS</button><button class="'+(S.suggest===t?'g':'dim')+'" onclick="choose('+t+',false)">'+S.names[t]+' PASSES</button> '}}
  if(S.phase==='play'&&S.strikes>0)c+='<button class="dim" onclick="undoStrike()">Undo last strike (mistake)</button>';
- if(S.phase==='idle')c='<button class="g" onclick="nextQ()">Start first question</button>';
+ if(S.phase==='idle'&&Q.length)c='<button class="g" onclick="nextQ()">Start first question</button>';
 
  let g='';const N=S.names,T=S.turn;
- if(S.phase==='idle')g='Tap START to begin the first question.';
+ if(S.phase==='idle')g=Q.length?'Tap START to begin the first question.':'No questions for this family yet. The host can add them under More, Edit questions.';
  else if(S.phase==='faceoff'&&T<0)g='STEP 1: Read the question. WHO BUZZED FIRST? Tap their team below.<small>Only the first buzzer answers first.</small>';
  else if(S.phase==='faceoff')g='STEP 2: '+N[T].toUpperCase()+' answers. Tap what they said on the board, or type it. Not on the board? Tap WRONG.<small>The other team then gets one answer too. The higher answer wins control.</small>';
  else if(S.phase==='choose')g='STEP 3: '+(S.suggest>=0?N[S.suggest].toUpperCase()+' won the face-off. ':'Both missed. ')+'Tap PLAY or PASS for them.<small>Play = their team tries to find all the answers. Pass = the other team plays.</small>';
@@ -364,7 +387,7 @@ if(MODE==='board'){
  $('ans').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&$('ans').value.trim()){heardIn([$('ans').value.trim()]);$('ans').value=''}});
  addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||$('ed').open)return;const k=e.key.toLowerCase();
   if(k==='q')setFirst(0);else if(k==='p')setFirst(1);else if(k==='n')nextQ();else if(k==='x')hostWrong();else if(k==='m')toggleMic();else if(k>='0'&&k<='9'){const i=k==='0'?9:+k-1;if(S.ans[i]&&!S.ans[i].open)guess([S.ans[i].text],i)}});
- loadQ();render();send({t:'state',s:S});{const c=aiCfg();$('aikey').value=c.key;$('aimodel').value=c.model;$('aion').checked=c.on;aiStatus(c.key?'AI key saved.':'No key yet: offline matching only.')}
+ showPicker();{const c=aiCfg();$('aikey').value=c.key;$('aimodel').value=c.model;$('aion').checked=c.on;aiStatus(c.key?'AI key saved.':'No key yet: offline matching only.')}
 }
 if(MODE==='board')var render=renderBoard;
 </script></body></html>
