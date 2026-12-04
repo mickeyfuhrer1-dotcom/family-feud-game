@@ -129,7 +129,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
   <div><input type="text" id="tn0" style="width:40%" onchange="setNames()"> <input type="text" id="tn1" style="width:40%" onchange="setNames()"></div>
   <div id="log"></div>
  </details>
- <div id="ver">game v4 - Dec 4, 12:30am build</div>
+ <div id="ver">game v5 - Dec 4, 12:50am build</div>
 </div>
 <dialog id="ed"><h3>Questions (one per line)</h3>
 <p style="font:13px Arial">Format: <b>Question | answer:points ; answer:points ; ...</b> Up to 10 answers. Aliases with slashes, e.g. <b>snacks/chips/nosh:30</b>. Start a line with <b>x2</b> or <b>x3</b> for multiplier rounds. The built-in synonym list also catches common meanings (snack = chips = nosh), so aliases are for unusual wording.</p>
@@ -265,7 +265,7 @@ function other(t){return 1-t}
 function loadQ(){const p=curProfile();const t=localStorage.getItem('ffq:'+p.id)||p.questions;$('ta').value=t;Q=parse(t);$('auto').checked=localStorage.getItem('ffauto')!=='0'}
 function saveQ(){const p=curProfile();localStorage.setItem('ffq:'+p.id,$('ta').value);Q=parse($('ta').value);qi=-1;$('ed').close();nextQ()}
 function resetQ(){const p=curProfile();localStorage.removeItem('ffq:'+p.id);$('ta').value=p.questions}
-function startQ(){const q=Q[qi];if(!q)return;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.mult=q.m;S.bank=0;S.strikes=0;S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
+function startQ(){const q=Q[qi];if(!q)return;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.mult=q.m;S.bank=0;S.strikes=0;S.maxS=(curProfile().id==='liechtensteins'?2:3);S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
  S.status='FACE-OFF! Who buzzed first? Press Q / P';push()}
 function nextQ(){if(!Q.length)return;qi=(qi+1)%Q.length;startQ()}
 function setFirst(t){if(S.phase!=='faceoff'||S.turn>=0)return;S.first=t;S.turn=t;S.status='FACE-OFF: '+S.names[t]+' answers';ev('buzz',{team:t});push()}
@@ -294,19 +294,19 @@ function guess(alts,forcedIdx,fromAI){
  if(S.phase==='play'){
   if(hit){reveal(idx);const all=S.ans.every(a=>a.open);if(all){push();ev('top');finishRound(S.ctrl,'Board cleared!');return}S.status=S.names[S.ctrl]+' is playing: next answer'}
   else{S.strikes++;ev('strike');lastAuto={t:Date.now(),phase:'play',forced:forcedIdx==null};
-   if(S.strikes>=3){S.phase='steal';S.turn=other(S.ctrl);S.status='THREE STRIKES! '+S.names[S.turn]+' can STEAL with one answer'}
+   if(S.strikes>=(S.maxS||3)){S.phase='steal';S.turn=other(S.ctrl);S.status=((S.maxS||3)===2?'TWO STRIKES! ':'THREE STRIKES! ')+S.names[S.turn]+' can STEAL with one answer'}
    else S.status=S.names[S.ctrl]+': '+S.strikes+' strike'+(S.strikes>1?'s':'')}
   push();return}
  if(S.phase==='steal'){
   if(hit){reveal(idx);ev('top');finishRound(S.turn,'Steal!')}
-  else{ev('strike');S.strikes=3;finishRound(S.ctrl,'Steal failed.')}
+  else{ev('strike');S.strikes=(S.maxS||3);finishRound(S.ctrl,'Steal failed.')}
   return}}
 let lastAuto=null;
 function hostWrong(){if(S.phase==='faceoff'&&S.turn>=0){guess(['(marked wrong)'],-1);return}guess(['(marked wrong)'],-1)}
 function undoStrike(silent){if(S.phase==='play'&&S.strikes>0){S.strikes--;S.status=S.names[S.ctrl]+' is playing: strike removed';if(!silent)push()}
- else if(S.phase==='steal'){S.phase='play';S.strikes=2;S.turn=-1;S.status=S.names[S.ctrl]+' is playing: strike removed';if(!silent)push()}
- else if(S.phase==='done'&&S.strikes>=3&&S.winner===S.ctrl){/* too late */}}
-function choose(team,play){if(S.phase!=='choose')return;S.ctrl=play?team:other(team);S.phase='play';S.strikes=0;S.turn=-1;S.status=S.names[S.ctrl]+' is playing! Find the answers. 3 strikes and the other team can steal';push()}
+ else if(S.phase==='steal'){S.phase='play';S.strikes=(S.maxS||3)-1;S.turn=-1;S.status=S.names[S.ctrl]+' is playing: strike removed';if(!silent)push()}
+ else if(S.phase==='done'&&S.strikes>=(S.maxS||3)&&S.winner===S.ctrl){/* too late */}}
+function choose(team,play){if(S.phase!=='choose')return;S.ctrl=play?team:other(team);S.phase='play';S.strikes=0;S.turn=-1;S.status=S.names[S.ctrl]+' is playing! Find the answers. '+(S.maxS||3)+' strikes and the other team can steal';push()}
 function revealRest(){S.ans.forEach((a,i)=>{if(!a.open){a.open=true;ev('flip',{i,quiet:1})}});push()}
 function award(t){const v=S.bank*S.mult;if(!v)return;S.scores[t]+=v;S.bank=0;ev('win');push()}
 function adj(t,d){S.scores[t]+=d;push()}
@@ -328,7 +328,7 @@ function renderHost(){
  else if(S.phase==='faceoff'&&T<0)g='STEP 1: Read the question. WHO BUZZED FIRST? Tap their team below.<small>Only the first buzzer answers first.</small>';
  else if(S.phase==='faceoff')g='STEP 2: '+N[T].toUpperCase()+' answers. Tap what they said on the board, or type it. Not on the board? Tap WRONG.<small>The other team then gets one answer too. The higher answer wins control.</small>';
  else if(S.phase==='choose')g='STEP 3: '+(S.suggest>=0?N[S.suggest].toUpperCase()+' won the face-off. ':'Both missed. ')+'Tap PLAY or PASS for them.<small>Play = their team tries to find all the answers. Pass = the other team plays.</small>';
- else if(S.phase==='play')g='STEP 4: '+N[S.ctrl].toUpperCase()+' is playing. Tap each correct answer they say. Wrong answer? Tap WRONG.<small>3 strikes and '+N[1-S.ctrl]+' gets ONE steal guess. Clear the whole board to win the bank.</small>';
+ else if(S.phase==='play')g='STEP 4: '+N[S.ctrl].toUpperCase()+' is playing. Tap each correct answer they say. Wrong answer? Tap WRONG.<small>'+(S.maxS||3)+' strikes and '+N[1-S.ctrl]+' gets ONE steal guess. Clear the whole board to win the bank.</small>';
  else if(S.phase==='steal')g='STEAL! '+N[T].toUpperCase()+' gets ONE guess. Tap the answer if right, or tap WRONG.<small>Right = they take the whole bank. Wrong = '+N[S.ctrl]+' keeps it.</small>';
  else if(S.phase==='done')g=S.status+'<small>Tap NEXT QUESTION to start the next round.</small>';
  $('guide').innerHTML=g;$('nxt').style.display='none';
@@ -350,7 +350,7 @@ function renderBoard(){
 let bt;function showBanner(t,sub,ms){const b=$('banner');b.innerHTML='<b>'+t.replace(/</g,'&lt;')+'</b>'+(sub?'<i>'+sub.replace(/</g,'&lt;')+'</i>':'');b.className='';void b.offsetWidth;b.className='show';clearTimeout(bt);bt=setTimeout(()=>b.className='',ms||2600)}
 function boardEv(m){
  if(m.n==='flip'){const d=document.querySelectorAll('.slot')[m.i];if(d){d.classList.add('open');if(!m.quiet){d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')}}if(!m.quiet)SND.ding()}
- else if(m.n==='strike'){if(S.strikes>=3&&!m.soft&&S.phase==='steal')setTimeout(()=>{if(S.phase==='steal')showBanner('STEAL CHANCE!',(S.names[S.turn]||'')+' gets one guess',2500)},1400);const s=$('strikes');$('xs').textContent=m.soft?'X':'X '.repeat(Math.max(1,S.strikes)).trim();s.style.display='flex';SND.strike();setTimeout(()=>s.style.display='none',1500)}
+ else if(m.n==='strike'){if(S.strikes>=(S.maxS||3)&&!m.soft&&S.phase==='steal')setTimeout(()=>{if(S.phase==='steal')showBanner('STEAL CHANCE!',(S.names[S.turn]||'')+' gets one guess',2500)},1400);const s=$('strikes');$('xs').textContent=m.soft?'X':'X '.repeat(Math.max(1,S.strikes)).trim();s.style.display='flex';SND.strike();setTimeout(()=>s.style.display='none',1500)}
  else if(m.n==='buzz'){SND.buzz();showBanner((S.names[m.team]||'')+' BUZZED!','',1200)}
  else if(m.n==='banner'){SND.buzz();showBanner(m.text,m.sub,m.ms)}
  else if(m.n==='win'){SND.win();showBanner(m.text,m.sub,3200)}else if(m.n==='top'){SND.top()}}
