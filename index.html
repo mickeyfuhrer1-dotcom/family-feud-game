@@ -129,7 +129,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
   <div><input type="text" id="tn0" style="width:40%" onchange="setNames()"> <input type="text" id="tn1" style="width:40%" onchange="setNames()"></div>
   <div id="log"></div>
  </details>
- <div id="ver">game v3 - Dec 3, 4:30pm build</div>
+ <div id="ver">game v4 - Dec 4, 12:30am build</div>
 </div>
 <dialog id="ed"><h3>Questions (one per line)</h3>
 <p style="font:13px Arial">Format: <b>Question | answer:points ; answer:points ; ...</b> Up to 10 answers. Aliases with slashes, e.g. <b>snacks/chips/nosh:30</b>. Start a line with <b>x2</b> or <b>x3</b> for multiplier rounds. The built-in synonym list also catches common meanings (snack = chips = nosh), so aliases are for unusual wording.</p>
@@ -173,7 +173,18 @@ Name a place we love to go on family trips | Orlando/Disney/Disney World:28 ; Bo
 Name something that takes forever when we are leaving the house | Finding shoes/shoes:28 ; Getting dressed/dressed:22 ; Finding socks/socks:18 ; Putting on coats/coats/jackets:14 ; Going to the bathroom/bathroom:12 ; Packing snacks/snacks:6
 Name a chore nobody wants to do | Dishes/doing dishes:34 ; Laundry:22 ; Taking out the trash/trash/garbage:18 ; Cleaning bathrooms/bathrooms:12 ; Vacuuming/vacuum:8 ; Setting the table:6
 Name a snack you grab late at night | Rice cakes and cheese/rice cakes:24 ; Bagel with butter/bagel:22 ; Popcorn:18 ; Cereal:14 ; Grapes:12 ; Apples/apple:10`},
- {id:'liechtensteins',name:'The Liechtensteins',questions:``}
+ {id:'liechtensteins',name:'The Lichtensteins',questions:`Who is most likely to fall asleep on the couch | Daddy/dad/tatty:10 ; Devorah:8 ; Sarale:5 ; Esti:3 ; Pessi L/pessi:1
+Name something that gets lost in the house | iPad/ipad/tablet:10 ; Chargers/charger/phone charger:8 ; Socks/sock:5 ; Red phone/the red phone/phone:3 ; Mommy's shoes/mommys shoes/shoes:2 ; Devorah's shells/devorahs shells/shells:1
+Some of Yitzy's bone-headed stories from over the years | The Cocoa fiasco/cocoa fiasco/cocoa:10 ; Flinger diapers/flinger diaper/diapers:8 ; Running in airport with carriage on his back/running in the airport/airport/carriage:5 ; The infamous year of injuries/year of injuries/injuries:3 ; Breaking all dining room chairs/dining room chairs/chairs/breaking chairs:1
+Favorite go-to dessert in the Lichty household | Strawberry sauce ice-cream and crunch/strawberry sauce ice cream/strawberry ice cream/ice cream:10 ; Glauber's cake/glaubers cake/glaubers/cake:8 ; Choc chip pie/chocolate chip pie/pie:5 ; Pepitas:3 ; Compote:1
+Things that Yaakov underratedly cares about | Giants & Yankees/giants/yankees/giants and yankees:10 ; His weight/weight:8 ; Being a Rabanowitz boocher/rabanowitz boocher/boocher/bochur:5 ; No one should think anything ever bothers him/nothing bothers him/nothing ever bothers him:3 ; His bein hazmanim traditions/bein hazmanim traditions/bein hazmanim:1
+Who takes the quickest showers | Moshe:10 ; Daddy/dad/tatty:8 ; Yossi:5 ; Rikki:3 ; Yitzy:1
+Things you don't dare to do at Daddy's table | Burp/burping:10 ; Taking out phone/taking out your phone/phone:8 ; Stacking plates/stack plates/stacking the plates/plates:5 ; Not eating:3 ; Slurping/slurp:2 ; Fingers in food/fingers/food:1
+Pessi and Rikki's favorite songs | Shoorook ooh ooh ooh/shoorook:10 ; Ooh ah ooh ah/ooh ah:8 ; Chazeik/chazak:5 ; I went to the dentist/dentist:3 ; TYH boys/tyh:1
+Essentials for a Lichty vacay | Alcohol:10 ; Legends paraphernalia/legends:8 ; Ben and Jerrys/ben and jerry's/ice cream:5 ; Tub of cookie dough/cookie dough:3 ; Poppers:2 ; Betty Crocker/betty:1
+Moshe's favorite activities throughout the years | Scootering/scooter:10 ; iPad/ipad/tablet:8 ; Xbox/x box:5 ; Bangin his head while going to sleep/banging his head/banging head/head banging:3 ; Domino effect/domino affect/dominoes/domino:1
+Things that Devorah hates | When the boys come home and think they have a right to the car/the car/taking the car/car:10 ; Shoes on her carpet/shoes on the carpet/carpet/shoes:8 ; Kids with messy hair/messy hair:5 ; Waking up early/waking up/getting up early:3 ; Seminary talk/seminary:1
+Pessi's Performances | Jack and Jill/jack & jill:10 ; Shaindy Plotzker/shaindy:8 ; Unspoken words/unspoken:5 ; Her clown cooking show/clown cooking show/cooking show/clown:3 ; Monsey Girls Choir/choir/monsey choir:1`}
 ];
 function curProfile(){const id=localStorage.getItem('ffprof');return PROFILES.find(p=>p.id===id)||PROFILES[0]}
 function showPicker(){if($('ed').open)$('ed').close();const l=$('picklist');l.innerHTML='';PROFILES.forEach(p=>{const b=document.createElement('button');b.className='pbtn';const empty=!p.questions.trim()&&!localStorage.getItem('ffq:'+p.id);b.innerHTML=p.name.replace(/</g,'&lt;')+(empty?'<small>questions coming soon</small>':'');b.onclick=()=>pickProfile(p.id);l.appendChild(b)});$('hostUI').classList.add('hide');$('pickUI').classList.remove('hide')}
@@ -334,7 +345,7 @@ function renderBoard(){
  $('t0').classList.toggle('active',act===0);$('t1').classList.toggle('active',act===1);
  $('q').textContent=S.q||'Waiting for host...';$('status').textContent=S.status;$('strikeDots').textContent='\u2716 '.repeat(S.phase==='faceoff'?0:S.strikes);$('heardb').textContent=S.heard?'heard: '+S.heard:'';
  if(lastQid!==S.qid){lastQid=S.qid;const g=$('grid');g.innerHTML='';for(let i=0;i<10;i++){const a=S.ans[i];const d=document.createElement('div');d.className='slot'+(a?'':' empty');
-  d.innerHTML='<div class="in"><div class="face front"><b>'+(i+1)+'</b></div><div class="face back"><span>'+(a?a.text:'')+'</span><span class="p">'+(a?a.pts:'')+'</span></div></div>';g.appendChild(d)}}
+  d.innerHTML='<div class="in"><div class="face front"><b>'+(i+1)+'</b></div><div class="face back"><span style="font-size:'+(a?(a.text.length>60?14:a.text.length>40?17:a.text.length>26?20:27):27)+'px;line-height:1.1">'+(a?a.text:'')+'</span><span class="p">'+(a?a.pts:'')+'</span></div></div>';g.appendChild(d)}}
  document.querySelectorAll('.slot').forEach((d,i)=>{const a=S.ans[i];if(a&&a.open)d.classList.add('open');else d.classList.remove('open')})}
 let bt;function showBanner(t,sub,ms){const b=$('banner');b.innerHTML='<b>'+t.replace(/</g,'&lt;')+'</b>'+(sub?'<i>'+sub.replace(/</g,'&lt;')+'</i>':'');b.className='';void b.offsetWidth;b.className='show';clearTimeout(bt);bt=setTimeout(()=>b.className='',ms||2600)}
 function boardEv(m){
