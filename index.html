@@ -130,7 +130,7 @@ textarea{width:100%;height:340px;background:#0b1240;color:#fff;border:2px solid 
   <div><input type="text" id="tn0" style="width:40%" onchange="setNames()"> <input type="text" id="tn1" style="width:40%" onchange="setNames()"></div>
   <div id="log"></div>
  </details>
- <div id="ver">game v7 - Dec 8, 7:15pm build</div>
+ <div id="ver">game v8 - Dec 10, 11:55am build</div>
 </div>
 <dialog id="ed"><h3>Questions (one per line)</h3>
 <p style="font:13px Arial">Format: <b>Question | answer:points ; answer:points ; ...</b> Up to 10 answers. Aliases with slashes, e.g. <b>snacks/chips/nosh:30</b>. Start a line with <b>x2</b> or <b>x3</b> for multiplier rounds. The built-in synonym list also catches common meanings (snack = chips = nosh), so aliases are for unusual wording.</p>
@@ -174,12 +174,12 @@ function unlockAudio(){try{const a=A();if(a.state!=='running')a.resume();decodeA
 if(MODE==='host'){['pointerdown','keydown','touchstart','click'].forEach(t=>addEventListener(t,unlockAudio,{passive:true}));
  const _ev=ev;ev=function(n,x){x=x||{};try{hostSound(n,x)}catch(e){}return _ev(n,x)}}
 else{cheer=aww=ambient=function(){};for(const k in SND)SND[k]=function(){}}
-function hostSound(n,x){if(n==='flip'&&!x.quiet){SND.ding();cheer(false)}else if(n==='strike'){SND.strike();aww()}else if(n==='buzz')SND.buzz();else if(n==='amb')ambient(!!x.on);else if(n==='win')SND.win();else if(n==='top'){SND.top();if(x.clear)cheer(true)}}
+function hostSound(n,x){if(n==='flip'&&!x.quiet){SND.ding();cheer(false)}else if(n==='strike'){SND.strike();aww()}else if(n==='buzz')SND.buzz();else if(n==='amb')ambient(!!x.on);else if(n==='win')SND.win();else if(n==='top'){SND.top();if(x.clear)cheer(true)}else if(n==='gameover'){if(x&&x.tie)SND.buzz();else{SND.win();cheer(true)}}}
 
 /* ---------- state (host owns it) ---------- */
-let S={qid:0,q:'',ans:[],mult:1,scores:[0,0],bank:0,strikes:0,phase:'idle',ctrl:-1,turn:-1,first:-1,fo:[],names:['Team 1','Team 2'],status:'',heard:'',winner:-1,suggest:-1};
+let S={qid:0,q:'',ans:[],mult:1,round:0,rounds:0,tb:0,scores:[0,0],bank:0,strikes:0,phase:'idle',ctrl:-1,turn:-1,first:-1,fo:[],names:['Team 1','Team 2'],status:'',heard:'',winner:-1,suggest:-1};
 const PROFILES=[
- {id:'fuhrers3',name:'The Fuhrers',shuffle:true,questions:`Who is most likely to be famous | Tehila/tehilla:10 ; Dovy/dov:8 ; Benny/ben:5 ; Bayli/bailey:3
+ {id:'fuhrers4',name:'The Fuhrers',shuffle:true,questions:`Who is most likely to be famous | Tehila/tehilla:10 ; Dovy/dov:8 ; Benny/ben:5 ; Bayli/bailey:3
 Who is the worst person to share a hotel room with | Yaakov/jacob:10 ; Miri/miriam:8 ; Aryeh/arie:5 ; Mickey/michael/mick:3
 Who would survive the longest on a deserted island | Yossi/joey:10 ; Sarale/sara/sarah:8 ; Miri/miriam:5 ; Shloimy/shloime/shlomo:3
 Who would get in trouble and blame someone else | Eli:10 ; Dovy/dov:8 ; Miri/miriam:5 ; Benny/ben:3
@@ -187,7 +187,19 @@ Who would talk their way out of getting in trouble | Dovy/dov:10 ; Shloimy/shloi
 Who would eat the last piece of food without asking | Yaakov/jacob:10 ; Miri/miriam:8 ; Yossi/joey:5 ; Mickey/michael/mickey fuhrer:3
 Who would be the best babysitter | Mickey/michael/mick:10 ; Aryeh/arie:8 ; Miri/miriam:5 ; Benny/ben:3
 What shows do the grandkids love to watch | Blippi:10 ; Peppa Pig/peppa:8 ; Paw Patrol/paw:5 ; Ms Rachel/miss rachel/rachel:3
-Name YIRMI's top 4 songs | Guiding Me/guiding:10 ; Unconditional Love/unconditional:8 ; Dancing with My Problems/dancing with problems/dancing:5 ; Extraordinary:3`},
+Name YIRMI's top 4 songs | Guiding Me/guiding:10 ; Unconditional Love/unconditional:8 ; Dancing with My Problems/dancing with problems/dancing:5 ; Extraordinary:3
+Name something you always find in our fridge | Milk:30 ; Eggs:22 ; Cream Cheese:18 ; Juice/oj:14 ; Smart Balance/butter:10 ; Leftovers/leftover:6
+Name something that is always lost in our house | Chargers/charger/phone charger:32 ; Shoes/shoe/sneakers:24 ; Socks/sock:20 ; Remote/tv remote/remote control:12 ; Kippah/yarmulke:7 ; Sanity/my sanity:5
+Name a food you want on the table at a Shabbos meal | Steak/meat:24 ; Challah/bread:22 ; Deli Roll/deli:18 ; Schnitzel/chicken:16 ; Cholent/chulent:12 ; Garlic/garlic bread:8
+Name something Mommy or Tatty always say | Go to sleep/go to bed:26 ; Darn it/darn:22 ; Clean your room:18 ; Because I said so:14 ; Not now:12 ; Stop fighting/stop it:8
+Name something we argue about at home | Sports:30 ; Fantasy Football/fantasy:22 ; Bechira:14 ; The front seat/front seat/shotgun:12 ; Screen time/screens:12 ; Chores:10
+Name something we do on a family car ride | Listen to music/music:24 ; Fight over seats/fighting:22 ; Go to the bathroom/bathroom/pee:20 ; Eating/food/snacking:16 ; Watch videos/videos/movies:12 ; Sleep/nap:6
+Name your favorite Hanukkah food | Donuts/sufganiyot/doughnuts/jelly donuts:38 ; Latkes/potato pancakes:34 ; Gelt/chocolate coins:14 ; Applesauce/apple sauce:8 ; Sour cream:6
+Name something we do on Shabbos afternoon | Nap/sleep/rest:36 ; Read/reading/book:20 ; Play board games/board games/games:16 ; Go for a walk/walk:12 ; Visit friends/friends/guests:10 ; Learn/learning/gemara:6
+Name a place we love to go on family trips | Orlando/Disney/Disney World:28 ; Boca/Boca Raton/Florida:24 ; Poconos/the Poconos:16 ; Lake Anna:14 ; Israel:10 ; Utah:8
+Name something that takes forever when we are leaving the house | Finding shoes/shoes:28 ; Getting dressed/dressed:22 ; Finding socks/socks:18 ; Putting on coats/coats/jackets:14 ; Going to the bathroom/bathroom:12 ; Packing snacks/snacks:6
+Name a chore nobody wants to do | Dishes/doing dishes:34 ; Laundry:22 ; Taking out the trash/trash/garbage:18 ; Cleaning bathrooms/bathrooms:12 ; Vacuuming/vacuum:8 ; Setting the table:6
+Name a snack you grab late at night | Rice cakes and cheese/rice cakes:24 ; Bagel with butter/bagel:22 ; Popcorn:18 ; Cereal:14 ; Grapes:12 ; Apples/apple:10`},
  {id:'liechtensteins',name:'The Lichtensteins',questions:`Who is most likely to fall asleep on the couch | Daddy/dad/tatty:10 ; Devorah:8 ; Sarale:5 ; Esti:3 ; Pessi L/pessi:1
 Name something that gets lost in the house | iPad/ipad/tablet:10 ; Chargers/charger/phone charger:8 ; Socks/sock:5 ; Red phone/the red phone/phone:3 ; Mommy's shoes/mommys shoes/shoes:2 ; Devorah's shells/devorahs shells/shells:1
 Some of Yitzy's bone-headed stories from over the years | The Cocoa fiasco/cocoa fiasco/cocoa:10 ; Flinger diapers/flinger diaper/diapers:8 ; Running in airport with carriage on his back/running in the airport/airport/carriage:5 ; The infamous year of injuries/year of injuries/injuries:3 ; Breaking all dining room chairs/dining room chairs/chairs/breaking chairs:1
@@ -281,16 +293,23 @@ function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*
 function loadQ(){const p=curProfile();const t=localStorage.getItem('ffq:'+p.id)||p.questions;$('ta').value=t;Q=parse(t);if(p.shuffle)shuf(Q);if($('ambbtn'))$('ambbtn').textContent='Crowd noise: '+(localStorage.getItem('ffamb')==='0'?'OFF':'ON');$('auto').checked=localStorage.getItem('ffauto')!=='0'}
 function saveQ(){const p=curProfile();localStorage.setItem('ffq:'+p.id,$('ta').value);Q=parse($('ta').value);qi=-1;$('ed').close();nextQ()}
 function resetQ(){const p=curProfile();localStorage.removeItem('ffq:'+p.id);$('ta').value=p.questions}
-function startQ(){const q=Q[qi];if(!q)return;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.mult=q.m;S.bank=0;S.strikes=0;S.maxS=(curProfile().id==='liechtensteins'?2:3);S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
- S.status='FACE-OFF! Who buzzed first? Press Q / P';push();ev('amb',{on:localStorage.getItem('ffamb')!=='0'})}
+function startQ(){const q=Q[qi];if(!q)return;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.tb=0;const last=Q.length-1;S.mult=Math.max(q.m,qi>=last?3:(qi>=last-2?2:1));S.round=qi+1;S.rounds=Q.length;S.bank=0;S.strikes=0;S.maxS=(curProfile().id==='liechtensteins'?2:3);S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
+ S.status=(qi>=last?'FINAL ROUND - TRIPLE POINTS! ':(S.mult===2?'DOUBLE POINTS ROUND! ':''))+'FACE-OFF! Who buzzed first? Press Q / P';push();ev('amb',{on:localStorage.getItem('ffamb')!=='0'});if(qi>=last)ev('banner',{text:'FINAL ROUND!',sub:'Triple points - everything counts x3',ms:3200});else if(S.mult===2)ev('banner',{text:'DOUBLE POINTS!',sub:'This round counts x2',ms:2800})}
 function toggleAmb(){const on=localStorage.getItem('ffamb')==='0';localStorage.setItem('ffamb',on?'1':'0');$('ambbtn').textContent='Crowd noise: '+(on?'ON':'OFF');ev('amb',{on:on})}
-function nextQ(){if(!Q.length)return;qi=(qi+1)%Q.length;startQ()}
+function nextQ(){if(!Q.length||S.phase==='gameover')return;if(qi+1>=Q.length){gameOver();return}qi++;startQ()}
+function gameOver(){S.qid++;S.phase='gameover';S.q='';S.ans=[];S.bank=0;S.strikes=0;S.mult=1;S.turn=-1;S.ctrl=-1;S.first=-1;S.suggest=-1;const tie=S.scores[0]===S.scores[1];S.winner=tie?-2:(S.scores[0]>S.scores[1]?0:1);
+ const vb=tie?'':(/s$/i.test(S.names[S.winner].trim())?'WIN':'WINS');
+ S.status=tie?'IT\'S A TIE, '+S.scores[0]+' to '+S.scores[1]+'! Sudden-death tiebreaker decides the game.':'GAME OVER! '+S.names[S.winner]+' '+vb+' THE GAME, '+S.scores[S.winner]+' to '+S.scores[1-S.winner]+'!';
+ ev('gameover',{text:tie?'IT\'S A TIE!':S.names[S.winner]+' '+vb+' THE GAME!',sub:tie?'Sudden death: one question decides it!':'Final score: '+S.names[0]+' '+S.scores[0]+' - '+S.names[1]+' '+S.scores[1],tie:tie?1:0});push()}
+function tiebreak(){if(S.phase!=='gameover'||S.winner!==-2)return;const q=Q[Math.floor(Math.random()*Q.length)];S.tb=1;S.qid++;S.q=q.q;S.ans=JSON.parse(JSON.stringify(q.ans));S.mult=1;S.bank=0;S.strikes=0;S.maxS=(curProfile().id==='liechtensteins'?2:3);S.phase='faceoff';S.ctrl=-1;S.turn=-1;S.first=-1;S.fo=[];S.winner=-1;S.suggest=-1;S.heard='';
+ S.status='TIEBREAKER! Take this round and you WIN THE GAME. Who buzzed first? Press Q / P';push();ev('banner',{text:'TIEBREAKER!',sub:'Winner takes the whole game!',ms:3500})}
+function playAgain(){S.scores=[0,0];S.bank=0;S.strikes=0;S.phase='idle';S.q='';S.ans=[];S.winner=-1;S.status='';S.heard='';S.mult=1;S.tb=0;qi=-1;if(curProfile().shuffle)shuf(Q);nextQ()}
 function setFirst(t){if(S.phase!=='faceoff'||S.turn>=0)return;S.first=t;S.turn=t;S.status='FACE-OFF: '+S.names[t]+' answers';ev('buzz',{team:t});push()}
 function reveal(i,addBank=true){const a=S.ans[i];if(!a||a.open)return false;a.open=true;if(addBank)S.bank+=a.pts;ev('flip',{i});return true}
-function finishRound(winTeam,why){const v=S.bank*S.mult;S.scores[winTeam]+=v;S.winner=winTeam;S.phase='done';S.status=S.names[winTeam]+' wins '+v+' points'+(S.mult>1?' (x'+S.mult+')':'')+'! '+(why||'');S.bank=0;S.bankShown=v;ev('win',{text:S.names[winTeam]+' WINS '+v+'!',sub:(why||'')+(S.mult>1?'  (x'+S.mult+' round)':'')});push();
+function finishRound(winTeam,why){if(S.tb){S.tb=0;S.scores[winTeam]+=1;gameOver();return}const v=S.bank*S.mult;S.scores[winTeam]+=v;S.winner=winTeam;S.phase='done';S.status=S.names[winTeam]+' wins '+v+' points'+(S.mult>1?' (x'+S.mult+')':'')+'! '+(why||'');S.bank=0;S.bankShown=v;ev('win',{text:S.names[winTeam]+' WINS '+v+'!',sub:(why||'')+(S.mult>1?'  (x'+S.mult+' round)':'')});push();
  const q0=S.qid;setTimeout(()=>{if(S.qid!==q0||S.phase!=='done')return;let any=false;S.ans.forEach((a,i)=>{if(!a.open){a.open=true;any=true;ev('flip',{i,quiet:1})}});if(any)push()},1800)}
 function guess(alts,forcedIdx,fromAI){
- if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'){log('(ignored, no active guess phase)');return}
+ if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'||S.phase==='gameover'){log('(ignored, no active guess phase)');return}
  if(S.phase==='faceoff'&&S.turn<0){S.heard=alts[0];log('Press Q or P first: who buzzed?');push();return}
  let idx=-1,sc=0;
  if(forcedIdx!=null){idx=forcedIdx;sc=1}else{const m=matchAny(alts);idx=m.i;sc=m.s;if(sc<.78)idx=-1}
@@ -331,7 +350,7 @@ function setNames(){S.names=[$('tn0').value||'Team 1',$('tn1').value||'Team 2'];
 function openBoard(){window.open(location.href.split('#')[0]+'#board','ffboard','width=1280,height=800')}
 /* ---------- host UI ---------- */
 function renderHost(){
- $('hq').textContent=S.q?S.q+(S.mult>1?'   (x'+S.mult+')':''):'No question loaded';
+ $('hq').textContent=S.q?S.q+(S.tb?'   [TIEBREAKER]':(S.rounds?'   [Round '+S.round+' of '+S.rounds+(S.mult>1?' - x'+S.mult:'')+']':'')):(S.phase==='gameover'?'GAME OVER':'No question loaded');
  $('hstat').textContent=S.status+(S.phase==='play'||S.phase==='steal'||S.phase==='done'?'   |   Bank '+S.bank*S.mult+'   |   Strikes '+('X'.repeat(S.strikes)||'none'):'');
  for(const t of [0,1]){$('hs'+t).innerHTML=S.names[t]+'<b>'+S.scores[t]+'</b>';$('hs'+t).className='sc'+(((S.phase==='play'?S.ctrl:(S.phase==='steal'||S.phase==='faceoff'?S.turn:-1))===t)?' act':'')}
  let c='';
@@ -347,9 +366,12 @@ function renderHost(){
  else if(S.phase==='choose')g='STEP 3: '+(S.suggest>=0?N[S.suggest].toUpperCase()+' won the face-off. ':'Both missed. ')+'Tap PLAY or PASS for them.<small>Play = their team tries to find all the answers. Pass = the other team plays.</small>';
  else if(S.phase==='play')g='STEP 4: '+N[S.ctrl].toUpperCase()+' is playing. Tap each correct answer they say. Wrong answer? Tap WRONG.<small>'+(S.maxS||3)+' strikes and '+N[1-S.ctrl]+' gets ONE steal guess. Clear the whole board to win the bank.</small>';
  else if(S.phase==='steal')g='STEAL! '+N[T].toUpperCase()+' gets ONE guess. Tap the answer if right, or tap WRONG.<small>Right = they take the whole bank. Wrong = '+N[S.ctrl]+' keeps it.</small>';
- else if(S.phase==='done')g=S.status+'<small>Tap NEXT QUESTION to start the next round.</small>';
+ else if(S.phase==='done')g=S.status+(qi+1>=Q.length?'<small>Tap SEE FINAL RESULTS to crown the winner.</small>':'<small>Tap NEXT QUESTION to start the next round.</small>');
+ else if(S.phase==='gameover')g='<b>'+S.status+'</b><small>'+(S.winner===-2?'Tap SUDDEN-DEATH TIEBREAKER - one question, winner takes the game.':'Tap PLAY AGAIN for a fresh shuffled game.')+'</small>';
  $('guide').innerHTML=g;$('nxt').style.display='none';
- if(S.phase==='done')c='<button class="g big" onclick="nextQ()">NEXT QUESTION &raquo;</button>';
+ if(S.phase==='done')c='<button class="g big" onclick="nextQ()">'+(qi+1>=Q.length?'SEE FINAL RESULTS':'NEXT QUESTION')+' &raquo;</button>';
+ if(S.phase==='gameover'&&S.winner===-2)c='<button class="g big" onclick="tiebreak()">SUDDEN-DEATH TIEBREAKER</button> <button class="dim" onclick="playAgain()">PLAY AGAIN</button>';
+ else if(S.phase==='gameover')c='<button class="g big" onclick="playAgain()">PLAY AGAIN</button>';
  $('ctl').innerHTML=c;
  const sh=$('sheet');sh.innerHTML='';S.ans.forEach((a,i)=>{const b=document.createElement('button');b.className=a.open?'done':'';b.innerHTML='<span>'+(i+1)+'. '+a.text.toUpperCase()+'</span><span>'+a.pts+(a.open?' &#10003;':'')+'</span>';b.onclick=()=>{if(a.open)return;if(S.phase==='faceoff'&&S.turn<0){log('Choose who buzzed first');return}guess([a.text],i)};sh.appendChild(b)});
  if(document.activeElement!==$('tn0'))$('tn0').value=S.names[0];if(document.activeElement!==$('tn1'))$('tn1').value=S.names[1]}
@@ -357,10 +379,10 @@ function renderHost(){
 let lastQid=-1;
 function renderBoard(){
  $('n0').textContent=S.names[0];$('n1').textContent=S.names[1];$('s0').textContent=S.scores[0];$('s1').textContent=S.scores[1];
- $('bankv').textContent=S.bank*S.mult;$('mult').textContent=S.mult>1?'x'+S.mult+' round':'';
- const act=S.phase==='play'?S.ctrl:(S.phase==='steal'||S.phase==='faceoff'?S.turn:(S.phase==='done'?S.winner:-1));
+ $('bankv').textContent=S.bank*S.mult;$('mult').textContent=S.phase==='gameover'?'GAME OVER':(S.mult>1?'x'+S.mult+' round':'');
+ const act=S.phase==='play'?S.ctrl:(S.phase==='steal'||S.phase==='faceoff'?S.turn:((S.phase==='done'||S.phase==='gameover')?S.winner:-1));
  $('t0').classList.toggle('active',act===0);$('t1').classList.toggle('active',act===1);
- $('q').textContent=S.q||'Waiting for host...';$('status').textContent=S.status;$('strikeDots').textContent='\u2716 '.repeat(S.phase==='faceoff'?0:S.strikes);$('heardb').textContent=S.heard?'heard: '+S.heard:'';
+ $('q').textContent=S.q||(S.phase==='gameover'?'GAME OVER':'Waiting for host...');$('status').textContent=(S.tb?'TIEBREAKER   \u00b7   ':(S.rounds&&S.phase!=='gameover'&&S.phase!=='idle'?'ROUND '+S.round+' OF '+S.rounds+'   \u00b7   ':''))+S.status;$('strikeDots').textContent='\u2716 '.repeat(S.phase==='faceoff'?0:S.strikes);$('heardb').textContent=S.heard?'heard: '+S.heard:'';
  if(lastQid!==S.qid){lastQid=S.qid;const g=$('grid');g.innerHTML='';for(let i=0;i<10;i++){const a=S.ans[i];const d=document.createElement('div');d.className='slot'+(a?'':' empty');
   d.innerHTML='<div class="in"><div class="face front"><b>'+(i+1)+'</b></div><div class="face back"><span style="font-size:'+(a?(a.text.length>60?14:a.text.length>40?17:a.text.length>26?20:27):27)+'px;line-height:1.1">'+(a?a.text:'')+'</span><span class="p">'+(a?a.pts:'')+'</span></div></div>';g.appendChild(d)}}
  document.querySelectorAll('.slot').forEach((d,i)=>{const a=S.ans[i];if(a&&a.open)d.classList.add('open');else d.classList.remove('open')})}
@@ -371,7 +393,8 @@ function boardEv(m){
  else if(m.n==='buzz'){SND.buzz();showBanner((S.names[m.team]||'')+' BUZZED!','',1200)}
  else if(m.n==='banner'){SND.buzz();showBanner(m.text,m.sub,m.ms)}
  else if(m.n==='amb'){ambient(!!m.on)}
- else if(m.n==='win'){SND.win();cheer(true);showBanner(m.text,m.sub,3200)}else if(m.n==='top'){SND.top()}}
+ else if(m.n==='win'){SND.win();cheer(true);showBanner(m.text,m.sub,3200)}else if(m.n==='top'){SND.top()}
+ else if(m.n==='gameover'){showBanner(m.text,m.sub,9000)}}
 /* ---------- voice ---------- */
 let rec=null,micOn=false;
 function toggleMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Voice needs Chrome or Edge. Type answers or click them instead.');return}
@@ -394,7 +417,7 @@ async function aiMatch(alts){const list=[];S.ans.forEach((a,i)=>{if(!a.open)list
 async function aiTest(){saveAI();aiStatus('Testing...');try{const j=await aiAsk('Reply only JSON: {"ok": true}');aiStatus('AI works: '+JSON.stringify(j))}catch(e){aiStatus('AI test failed: '+e.message)}}
 let aiBusy=false;
 async function heardIn(alts){
- if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'||(S.phase==='faceoff'&&S.turn<0)){guess(alts);return}
+ if(S.phase==='idle'||S.phase==='done'||S.phase==='choose'||S.phase==='gameover'||(S.phase==='faceoff'&&S.turn<0)){guess(alts);return}
  const m=matchAny(alts);
  if(m.i>=0&&m.s>=.78){guess(alts);return}
  const c=aiCfg();
